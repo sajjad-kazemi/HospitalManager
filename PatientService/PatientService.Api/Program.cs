@@ -1,3 +1,5 @@
+using PatientService.Application.Admissions;
+using PatientService.Infrastructure.Admissions;
 using HospitalManager.Contracts.Identity.V1;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -127,6 +129,8 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IEmployeeDirectory, GrpcEmployeeDirectory>();
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<IAdmissionRepository, AdmissionRepository>();
+builder.Services.AddScoped<IValidator<CreateAdmissionRequest>, CreateAdmissionRequestValidator>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
 builder.Services.AddScoped<IValidator<RegisterPatientRequest>, RegisterPatientRequestValidator>();
 
@@ -156,5 +160,6 @@ app.MapGet("/health/ready",
             : Results.StatusCode(503));
 
 app.Run();
+
 
 
