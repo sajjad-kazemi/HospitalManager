@@ -1,0 +1,42 @@
+using System.IdentityModel.Tokens.Jwt;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PatientService.Api.Validation;
+using PatientService.Application.Admissions;
+
+namespace PatientService.Api.Controllers;
+
+[Route("api/admissions")]
+[Authorize(Policy = "ManageAdmissions")]
+public sealed class AdmissionsController(IAdmissionService admissionService) : ApiControllerBase
+{
+    [HttpPost]
+    [ValidateRequest(typeof(CreateAdmissionRequest))]
+    [ProducesResponseType<AdmissionDetails>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateAsync(
+        CreateAdmissionRequest request, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
+            || userId == Guid.Empty)
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "A valid employee identity is required."
+            });
+
+        var admission = await admissionService.CreateAsync(request, userId, cancellationToken);
+        return CreatedAtAction("GetById", new { id = admission.Id }, admission);
+    }
+
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<AdmissionDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var admission = await admissionService.GetByIdAsync(id, cancellationToken);
+        return admission is null ? NotFound() : Ok(admission);
+    }
+}

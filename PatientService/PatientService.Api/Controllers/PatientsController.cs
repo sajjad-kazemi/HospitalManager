@@ -1,3 +1,5 @@
+using PatientService.Application.Filtering;
+using PatientService.Application.Pagination;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PatientService.Api.Validation;
@@ -9,6 +11,18 @@ namespace PatientService.Api.Controllers;
 [Authorize(Policy = "PatientRegistration")]
 public sealed class PatientsController(IPatientRegistrationService registrationService) : ApiControllerBase
 {
+    /// <summary>Searches patients using allowed field filters and paged results, newest first.</summary>
+    [HttpPost("search")]
+    [ValidateRequest(typeof(ListRequest))]
+    [ProducesResponseType<PagedResult<PatientDetails>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ListAsync(
+        [FromBody] ListRequest request, CancellationToken cancellationToken)
+    {
+        return Ok(await registrationService.ListAsync(request, cancellationToken));
+    }
     [HttpPost]
     [ValidateRequest(typeof(RegisterPatientRequest))]
     [ProducesResponseType<PatientDetails>(StatusCodes.Status201Created)]

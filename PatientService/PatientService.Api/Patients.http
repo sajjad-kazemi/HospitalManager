@@ -31,3 +31,57 @@ Content-Type: application/json
   "birthDate": "2999-01-01",
   "gender": 99
 }
+
+### Default paginated search (page 1, 20 items).
+POST {{baseUrl}}/api/patients/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Match every filter (default AND).
+POST {{baseUrl}}/api/patients/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pageNumber": 1,
+  "pageSize": 10,
+  "match": "and",
+  "filters": [
+    { "col": "firstName", "type": "contains", "value": "Sara" },
+    { "col": "birthDate", "type": "greaterThanOrEqual", "value": "1990-01-01" },
+    { "col": "gender", "type": "equal", "value": 2 }
+  ]
+}
+
+### Match any filter.
+POST {{baseUrl}}/api/patients/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "match": "or",
+  "filters": [
+    { "col": "firstName", "type": "startsWith", "value": "Sara" },
+    { "col": "nationalCode", "type": "equal", "value": "1234567890" }
+  ]
+}
+
+### Beyond the last page: empty items with accurate totals.
+POST {{baseUrl}}/api/patients/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "pageNumber": 1000000 }
+
+### Invalid field/operator combination: 400 with Filters[0].Type.
+POST {{baseUrl}}/api/patients/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "filters": [
+    { "col": "gender", "type": "contains", "value": 2 }
+  ]
+}

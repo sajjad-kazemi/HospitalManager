@@ -1,3 +1,4 @@
+using PatientService.Application.Filtering;
 using PatientService.Application.Admissions;
 using PatientService.Infrastructure.Admissions;
 using HospitalManager.Contracts.Identity.V1;
@@ -36,6 +37,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.OperationFilter<LoginRequestExampleFilter>();
+    options.OperationFilter<PatientSearchExampleFilter>();
 
     options.AddSecurityDefinition("Bearer",
         new OpenApiSecurityScheme
@@ -106,6 +108,8 @@ builder.Services
 builder.Services.AddSingleton<RSA>(_ => rsa);
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("ManageAdmissions", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
     options.AddPolicy("PatientRegistration", policy =>
         policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
     options.AddPolicy("AdminOnly", policy =>
@@ -130,9 +134,11 @@ builder.Services.AddScoped<IEmployeeDirectory, GrpcEmployeeDirectory>();
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAdmissionRepository, AdmissionRepository>();
+builder.Services.AddScoped<IAdmissionService, AdmissionService>();
 builder.Services.AddScoped<IValidator<CreateAdmissionRequest>, CreateAdmissionRequestValidator>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
 builder.Services.AddScoped<IValidator<RegisterPatientRequest>, RegisterPatientRequestValidator>();
+builder.Services.AddScoped<IValidator<ListRequest>, ListRequestValidator>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -160,6 +166,3 @@ app.MapGet("/health/ready",
             : Results.StatusCode(503));
 
 app.Run();
-
-
-

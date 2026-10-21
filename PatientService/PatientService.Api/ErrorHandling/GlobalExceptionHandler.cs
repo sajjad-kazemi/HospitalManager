@@ -19,7 +19,7 @@ public sealed class GlobalExceptionHandler(
             return true;
         }
 
-        var (status, title) = exception is ConflictException ? (409, "The change conflicts with an existing record.") : exception is RpcException rpc
+        var (status, title) = exception is InvalidFilterException ? (400, "The search filters are invalid.") : exception is NotFoundException ? (404, "The requested resource was not found.") : exception is ConflictException ? (409, "The change conflicts with an existing record.") : exception is RpcException rpc
             ? rpc.StatusCode switch
             {
                 RpcStatus.InvalidArgument => (400, "The request is invalid."),
@@ -40,10 +40,17 @@ public sealed class GlobalExceptionHandler(
             else
                 logger.LogDebug("IdentityService rejected a request with RPC status {RpcStatus}.", rpcException.StatusCode);
         }
+        else if (exception is InvalidFilterException or ConflictException or NotFoundException)
+            logger.LogDebug("PatientService rejected a request with status {StatusCode}.", status);
         else
             logger.LogError(exception, "An unexpected PatientService error occurred.");
 
-        var problem = new ProblemDetails { Status = status, Title = title, Instance = httpContext.Request.Path };
+        ProblemDetails problem = exception is InvalidFilterException invalidFilter
+            ? new ValidationProblemDetails(invalidFilter.Errors)
+            : new ProblemDetails();
+        problem.Status = status;
+        problem.Title = title;
+        problem.Instance = httpContext.Request.Path;
         problem.Extensions["traceId"] = Activity.Current?.Id ?? httpContext.TraceIdentifier;
         httpContext.Response.StatusCode = status;
 
@@ -58,4 +65,3 @@ public sealed class GlobalExceptionHandler(
         return true;
     }
 }
-

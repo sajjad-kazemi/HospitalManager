@@ -1,0 +1,30 @@
+@baseUrl = https://localhost:7201
+@token = paste-access-token-here
+@patientId = 00000000-0000-0000-0000-000000000000
+@admissionId = 00000000-0000-0000-0000-000000000000
+
+### Set patientId to an existing patient. Repeat the request to verify 409.
+POST {{baseUrl}}/api/admissions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "patientId": "{{patientId}}",
+  "roomNumber": "101",
+  "bedNumber": "1"
+}
+
+### Set admissionId to the returned admission ID.
+GET {{baseUrl}}/api/admissions/{{admissionId}}
+Authorization: Bearer {{token}}
+
+### Missing patient: expect 404.
+POST {{baseUrl}}/api/admissions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "patientId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+  "roomNumber": null,
+  "bedNumber": null
+}

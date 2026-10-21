@@ -1,3 +1,5 @@
+using PatientService.Application.Filtering;
+using PatientService.Application.Pagination;
 using PatientService.Application.Errors;
 using PatientService.Application.Persistence;
 using PatientService.Domain.Entities;
@@ -35,6 +37,12 @@ public sealed class PatientRegistrationService(
         return patient is null ? null : Map(patient);
     }
 
+    public async Task<PagedResult<PatientDetails>> ListAsync(
+        ListRequest request, CancellationToken cancellationToken)
+    {
+        var page = await patientRepository.ListAsync(request, cancellationToken);
+        return new(page.Items.Select(Map).ToArray(), page.PageNumber, page.PageSize, page.TotalCount);
+    }
     private static PatientDetails Map(Patient patient) =>
         new(patient.Id, patient.FirstName, patient.LastName, patient.NationalCode,
             patient.BirthDate, patient.Gender, patient.CreatedAt);
