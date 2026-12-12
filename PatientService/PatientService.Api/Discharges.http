@@ -1,0 +1,45 @@
+@baseUrl = https://localhost:7201
+@token = paste-access-token
+@admissionId = 00000000-0000-0000-0000-000000000000
+@dischargeId = 00000000-0000-0000-0000-000000000000
+
+### Nurse/Admin requests discharge for an Active admission with no open transfer.
+POST {{baseUrl}}/api/discharges
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "admissionId": "{{admissionId}}",
+  "reason": "Treatment completed; patient is ready to leave"
+}
+
+### Doctor/Admin approves.
+POST {{baseUrl}}/api/discharges/{{dischargeId}}/approve
+Authorization: Bearer {{token}}
+
+### Receptionist/Admin completes after approval.
+POST {{baseUrl}}/api/discharges/{{dischargeId}}/complete
+Authorization: Bearer {{token}}
+
+### Doctor/Admin rejects a separate Requested discharge.
+POST {{baseUrl}}/api/discharges/{{dischargeId}}/reject
+Authorization: Bearer {{token}}
+
+###
+GET {{baseUrl}}/api/discharges/{{dischargeId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{baseUrl}}/api/discharges/{{dischargeId}}/history
+Authorization: Bearer {{token}}
+
+### Shared filter/pagination format.
+POST {{baseUrl}}/api/discharges/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "filters": [
+    { "col": "admissionId", "type": "equal", "value": "{{admissionId}}" }
+  ]
+}

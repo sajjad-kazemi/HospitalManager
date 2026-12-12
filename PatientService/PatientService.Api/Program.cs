@@ -1,3 +1,11 @@
+using PatientService.Application.Discharges;
+using PatientService.Infrastructure.Discharges;
+using PatientService.Application.Transfers;
+using PatientService.Infrastructure.Transfers;
+using PatientService.Application.Departments;
+using PatientService.Infrastructure.Departments;
+using PatientService.Application.MedicalRecords;
+using PatientService.Infrastructure.MedicalRecords;
 using PatientService.Application.Filtering;
 using PatientService.Application.Admissions;
 using PatientService.Infrastructure.Admissions;
@@ -28,6 +36,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+var uiOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
+{
+    if (uiOrigins.Length > 0)
+        policy.WithOrigins(uiOrigins).AllowAnyHeader().AllowAnyMethod()
+            .WithExposedHeaders("Location");
+}));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddScoped<IValidator<LoginApiRequest>, LoginApiRequestValidator>();
@@ -108,6 +123,24 @@ builder.Services
 builder.Services.AddSingleton<RSA>(_ => rsa);
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("ReadClinical", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Admin", "Receptionist", "Doctor", "Nurse"));
+    options.AddPolicy("ReadDischarges", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Doctor", "Receptionist", "Admin"));
+    options.AddPolicy("RequestDischarges", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Admin"));
+    options.AddPolicy("ApproveDischarges", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
+    options.AddPolicy("CompleteDischarges", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
+    options.AddPolicy("ReadTransfers", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Doctor", "Admin"));
+    options.AddPolicy("OperateTransfers", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Admin"));
+    options.AddPolicy("ApproveTransfers", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
+    options.AddPolicy("ManageMedicalRecords", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
     options.AddPolicy("ManageAdmissions", policy =>
         policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
     options.AddPolicy("PatientRegistration", policy =>
@@ -135,6 +168,17 @@ builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAdmissionRepository, AdmissionRepository>();
 builder.Services.AddScoped<IAdmissionService, AdmissionService>();
+builder.Services.AddScoped<ITransferRepository, TransferRepository>();
+builder.Services.AddScoped<ITransferService, TransferService>();
+builder.Services.AddScoped<IDischargeRepository, DischargeRepository>();
+builder.Services.AddScoped<IDischargeService, DischargeService>();
+builder.Services.AddScoped<IValidator<CreateDischargeRequest>, CreateDischargeRequestValidator>();
+builder.Services.AddScoped<IValidator<CreateTransferRequest>, CreateTransferRequestValidator>();
+builder.Services.AddScoped<IDepartmentDirectory, DepartmentDirectory>();
+builder.Services.AddScoped<IValidator<AssignDepartmentRequest>, AssignDepartmentRequestValidator>();
+builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
+builder.Services.AddScoped<IValidator<CreateMedicalRecordRequest>, CreateMedicalRecordRequestValidator>();
 builder.Services.AddScoped<IValidator<CreateAdmissionRequest>, CreateAdmissionRequestValidator>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
 builder.Services.AddScoped<IValidator<RegisterPatientRequest>, RegisterPatientRequestValidator>();
@@ -152,6 +196,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 

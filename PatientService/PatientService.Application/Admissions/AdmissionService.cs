@@ -1,3 +1,7 @@
+using PatientService.Application.Filtering;
+using PatientService.Application.Pagination;
+using PatientService.Application.Departments;
+using PatientService.Application.Errors;
 using PatientService.Application.Patients;
 using PatientService.Application.Persistence;
 using PatientService.Domain.Entities;
@@ -8,7 +12,8 @@ namespace PatientService.Application.Admissions;
 public sealed class AdmissionService(
     IPatientRepository patientRepository,
     IAdmissionRepository admissionRepository,
-    IUnitOfWork unitOfWork) : IAdmissionService
+    IUnitOfWork unitOfWork,
+    IDepartmentDirectory departments) : IAdmissionService
 {
     public async Task<AdmissionDetails> CreateAsync(
         CreateAdmissionRequest request,
@@ -42,6 +47,47 @@ public sealed class AdmissionService(
         return admission is null ? null : Map(admission);
     }
 
+    public async Task<AdmissionDetails> AssignDepartmentAsync(Guid id,
+        AssignDepartmentRequest request, Guid performedByUserId, CancellationToken cancellationToken)
+    {
+        var admission = await admissionRepository.GetForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Admission not found.");
+        if (admission.Status != AdmissionStatus.Draft)
+            throw new ConflictException("Only a Draft admission can be activated.");
+        if (!await departments.ExistsAsync(request.DepartmentId, cancellationToken))
+            throw new NotFoundException("Department not found.");
+        if (!await admissionRepository.HasMedicalRecordAsync(id, cancellationToken))
+            throw new ConflictException("A medical record is required before department assignment.");
+
+        admission.DepartmentId = request.DepartmentId;
+        admission.Status = AdmissionStatus.Active;
+        admissionRepository.AddHistory(new ProcessHistory
+        {
+            ProcessType = ProcessType.Admission,
+            ProcessId = admission.Id,
+            Step = "AssignDepartment",
+            FromStatus = AdmissionStatus.Draft.ToString(),
+            ToStatus = AdmissionStatus.Active.ToString(),
+            PerformedByUserId = performedByUserId
+        });
+        // The tracked RowVersion prevents two requests from activating the same Draft.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Map(admission);
+    }
+    public async Task<PagedResult<AdmissionDetails>> ListAsync(ListRequest request, CancellationToken cancellationToken)
+    {
+        var page = await admissionRepository.ListAsync(request, cancellationToken);
+        return new(page.Items.Select(Map).ToArray(), page.PageNumber, page.PageSize, page.TotalCount);
+    }
+
+    public async Task<IReadOnlyList<AdmissionHistoryDetails>> HistoryAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (await admissionRepository.GetByIdAsync(id, cancellationToken) is null)
+            throw new NotFoundException("Admission not found.");
+        var history = await admissionRepository.HistoryAsync(id, cancellationToken);
+        return history.Select(h => new AdmissionHistoryDetails(h.Id, h.Step, h.FromStatus,
+            h.ToStatus, h.PerformedByUserId, h.PerformedAt)).ToArray();
+    }
     private async Task CheckEligibilityAsync(Guid patientId, CancellationToken cancellationToken)
     {
         var patient = await patientRepository.GetByIdAsync(patientId, cancellationToken);

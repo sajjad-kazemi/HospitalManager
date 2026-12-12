@@ -28,3 +28,31 @@ Content-Type: application/json
   "roomNumber": null,
   "bedNumber": null
 }
+
+### Available departments (any authenticated employee).
+GET {{baseUrl}}/api/departments
+Authorization: Bearer {{token}}
+
+### Activate a Draft admission that already has a medical record (Receptionist/Admin).
+POST {{baseUrl}}/api/admissions/{{admissionId}}/assign-department
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "departmentId": "10000000-0000-0000-0000-000000000001"
+}
+
+### Admission history for a patient; add status=1 to filter active visits.
+POST {{baseUrl}}/api/admissions/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "filters": [
+    { "col": "patientId", "type": "equal", "value": "00000000-0000-0000-0000-000000000000" }
+  ]
+}
+
+###
+GET {{baseUrl}}/api/admissions/{{admissionId}}/history
+Authorization: Bearer {{token}}

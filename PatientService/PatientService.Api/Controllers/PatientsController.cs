@@ -8,7 +8,7 @@ using PatientService.Application.Patients;
 namespace PatientService.Api.Controllers;
 
 [Route("api/patients")]
-[Authorize(Policy = "PatientRegistration")]
+[Authorize(Policy = "ReadClinical")]
 public sealed class PatientsController(IPatientRegistrationService registrationService) : ApiControllerBase
 {
     /// <summary>Searches patients using allowed field filters and paged results, newest first.</summary>
@@ -24,6 +24,7 @@ public sealed class PatientsController(IPatientRegistrationService registrationS
         return Ok(await registrationService.ListAsync(request, cancellationToken));
     }
     [HttpPost]
+    [Authorize(Policy = "PatientRegistration")]
     [ValidateRequest(typeof(RegisterPatientRequest))]
     [ProducesResponseType<PatientDetails>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

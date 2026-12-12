@@ -1,3 +1,10 @@
+## Current checkpoint
+
+Admission, transfer and discharge workflows are implemented. UI-facing admission
+search/history and configured CORS are available. See README.md and docs/API.md.
+Repeatable integration verification is scripts/verify_backend.py. This milestone
+does not claim full unit-test coverage or production readiness.
+
 # HospitalManager — 10-step learning and implementation plan
 
 ## Purpose and current checkpoint
