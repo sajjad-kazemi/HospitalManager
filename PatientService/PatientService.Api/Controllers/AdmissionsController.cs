@@ -31,6 +31,21 @@ public sealed class AdmissionsController(IAdmissionService admissionService) : A
         return CreatedAtAction("GetById", new { id = admission.Id }, admission);
     }
 
+    [HttpPost("{id:guid}/assign-department")]
+    [ValidateRequest(typeof(AssignDepartmentRequest))]
+    [ProducesResponseType<AdmissionDetails>(200)]
+    [ProducesResponseType<ValidationProblemDetails>(400)]
+    [ProducesResponseType<ProblemDetails>(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public async Task<IActionResult> AssignDepartmentAsync(Guid id,
+        AssignDepartmentRequest request, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
+            || userId == Guid.Empty)
+            return Unauthorized(new ProblemDetails { Status = 401, Title = "A valid employee identity is required." });
+
+        return Ok(await admissionService.AssignDepartmentAsync(id, request, userId, cancellationToken));
+    }
     [HttpGet("{id:guid}")]
     [ProducesResponseType<AdmissionDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -1,3 +1,9 @@
+using PatientService.Application.Transfers;
+using PatientService.Infrastructure.Transfers;
+using PatientService.Application.Departments;
+using PatientService.Infrastructure.Departments;
+using PatientService.Application.MedicalRecords;
+using PatientService.Infrastructure.MedicalRecords;
 using PatientService.Application.Filtering;
 using PatientService.Application.Admissions;
 using PatientService.Infrastructure.Admissions;
@@ -108,6 +114,14 @@ builder.Services
 builder.Services.AddSingleton<RSA>(_ => rsa);
 builder.Services.AddAuthorization(options =>
 {
+    options.AddPolicy("ReadTransfers", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Doctor", "Admin"));
+    options.AddPolicy("OperateTransfers", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Admin"));
+    options.AddPolicy("ApproveTransfers", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
+    options.AddPolicy("ManageMedicalRecords", policy =>
+        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
     options.AddPolicy("ManageAdmissions", policy =>
         policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
     options.AddPolicy("PatientRegistration", policy =>
@@ -135,6 +149,14 @@ builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAdmissionRepository, AdmissionRepository>();
 builder.Services.AddScoped<IAdmissionService, AdmissionService>();
+builder.Services.AddScoped<ITransferRepository, TransferRepository>();
+builder.Services.AddScoped<ITransferService, TransferService>();
+builder.Services.AddScoped<IValidator<CreateTransferRequest>, CreateTransferRequestValidator>();
+builder.Services.AddScoped<IDepartmentDirectory, DepartmentDirectory>();
+builder.Services.AddScoped<IValidator<AssignDepartmentRequest>, AssignDepartmentRequestValidator>();
+builder.Services.AddScoped<IMedicalRecordRepository, MedicalRecordRepository>();
+builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
+builder.Services.AddScoped<IValidator<CreateMedicalRecordRequest>, CreateMedicalRecordRequestValidator>();
 builder.Services.AddScoped<IValidator<CreateAdmissionRequest>, CreateAdmissionRequestValidator>();
 builder.Services.AddScoped<IPatientRegistrationService, PatientRegistrationService>();
 builder.Services.AddScoped<IValidator<RegisterPatientRequest>, RegisterPatientRequestValidator>();

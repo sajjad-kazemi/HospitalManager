@@ -17,6 +17,11 @@ public sealed class AdmissionRepository(PatientDbContext dbContext) : IAdmission
         dbContext.Admissions.AsNoTracking()
             .SingleOrDefaultAsync(admission => admission.Id == id, cancellationToken);
 
+    public Task<Admission?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Admissions.SingleOrDefaultAsync(admission => admission.Id == id, cancellationToken);
+
+    public Task<bool> HasMedicalRecordAsync(Guid admissionId, CancellationToken cancellationToken) =>
+        dbContext.MedicalRecords.AnyAsync(record => record.AdmissionId == admissionId, cancellationToken);
     public void Add(Admission admission) => dbContext.Admissions.Add(admission);
 
     public void AddHistory(ProcessHistory history) => dbContext.ProcessHistories.Add(history);

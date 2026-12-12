@@ -1,0 +1,29 @@
+@baseUrl = https://localhost:7201
+@token = paste-doctor-or-admin-token
+@admissionId = 00000000-0000-0000-0000-000000000000
+@recordId = 00000000-0000-0000-0000-000000000000
+
+### Create on an existing Draft admission. Expected: 201.
+POST {{baseUrl}}/api/admissions/{{admissionId}}/medical-records
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "Chest pain requiring observation",
+  "notes": "Initial examination completed. Monitor vital signs."
+}
+
+### Retrieve the record returned by creation.
+GET {{baseUrl}}/api/admissions/{{admissionId}}/medical-records/{{recordId}}
+Authorization: Bearer {{token}}
+
+### List records for the admission.
+GET {{baseUrl}}/api/admissions/{{admissionId}}/medical-records
+Authorization: Bearer {{token}}
+
+### Missing reason: expected 400.
+POST {{baseUrl}}/api/admissions/{{admissionId}}/medical-records
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "reason": " ", "notes": null }

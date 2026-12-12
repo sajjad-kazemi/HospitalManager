@@ -1,0 +1,48 @@
+@baseUrl = https://localhost:7201
+@token = paste-access-token
+@admissionId = 00000000-0000-0000-0000-000000000000
+@transferId = 00000000-0000-0000-0000-000000000000
+
+### Nurse/Admin: request transfer for an Active admission currently outside ICU.
+POST {{baseUrl}}/api/transfers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "admissionId": "{{admissionId}}",
+  "toDepartmentId": "10000000-0000-0000-0000-000000000002",
+  "reason": "Requires intensive monitoring"
+}
+
+### Doctor/Admin: approve.
+POST {{baseUrl}}/api/transfers/{{transferId}}/approve
+Authorization: Bearer {{token}}
+
+### Nurse/Admin: complete after approval.
+POST {{baseUrl}}/api/transfers/{{transferId}}/complete
+Authorization: Bearer {{token}}
+
+### Doctor/Admin: reject a separate Requested transfer.
+POST {{baseUrl}}/api/transfers/{{transferId}}/reject
+Authorization: Bearer {{token}}
+
+### Nurse/Doctor/Admin: lookup and history.
+GET {{baseUrl}}/api/transfers/{{transferId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{baseUrl}}/api/transfers/{{transferId}}/history
+Authorization: Bearer {{token}}
+
+### Search uses the shared filtering and pagination request.
+POST {{baseUrl}}/api/transfers/search
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pageNumber": 1,
+  "pageSize": 20,
+  "filters": [
+    { "col": "admissionId", "type": "equal", "value": "{{admissionId}}" }
+  ]
+}
