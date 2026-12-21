@@ -1,4 +1,7 @@
-﻿using Grpc.Core;
+using Grpc.Core;
+using PatientService.Application.Pagination;
+using UpdateEmployeeInput = PatientService.Application.Employees.UpdateEmployeeRequest;
+using GrpcUpdateEmployeeRequest = HospitalManager.Contracts.Identity.V1.UpdateEmployeeRequest;
 using HospitalManager.Contracts.Identity.V1;
 using Microsoft.Extensions.Configuration;
 using PatientService.Application.Employees;
@@ -76,6 +79,45 @@ public sealed class GrpcEmployeeDirectory(
         return MapEmployee(reply);
     }
 
+    public async Task<PagedResult<EmployeeDetails>> ListAsync(ListEmployeesQuery query,
+        string authorizationHeader, CancellationToken cancellationToken)
+    {
+        var reply = await client.ListEmployeesAsync(new ListEmployeesRequest
+            {
+                PageNumber = query.PageNumber, PageSize = query.PageSize, Search = query.Search ?? "",
+                Role = query.Role ?? "", Status = query.Status
+            },
+            headers: CreateHeaders(authorizationHeader), deadline: DateTime.UtcNow.AddSeconds(5),
+            cancellationToken: cancellationToken);
+        return new(reply.Items.Select(MapEmployee).ToArray(), query.PageNumber, query.PageSize, reply.TotalCount);
+    }
+
+    public async Task<EmployeeDetails> UpdateAsync(Guid id, UpdateEmployeeInput request,
+        string authorizationHeader, CancellationToken cancellationToken)
+    {
+        var input = new GrpcUpdateEmployeeRequest
+        {
+            UserId = id.ToString(), FirstName = request.FirstName, LastName = request.LastName,
+            Email = request.Email, Version = request.Version
+        };
+        input.Roles.AddRange(request.Roles);
+        var reply = await client.UpdateEmployeeAsync(input, headers: CreateHeaders(authorizationHeader),
+            deadline: DateTime.UtcNow.AddSeconds(5), cancellationToken: cancellationToken);
+        return MapEmployee(reply);
+    }
+
+    public async Task<EmployeeDetails> SetActiveAsync(Guid id, string version, bool active,
+        string authorizationHeader, CancellationToken cancellationToken)
+    {
+        var input = new ChangeEmployeeStatusRequest { UserId = id.ToString(), Version = version };
+        var headers = CreateHeaders(authorizationHeader);
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var reply = active
+            ? await client.RestoreEmployeeAsync(input, headers: headers, deadline: deadline, cancellationToken: cancellationToken)
+            : await client.DeleteEmployeeAsync(input, headers: headers, deadline: deadline, cancellationToken: cancellationToken);
+        return MapEmployee(reply);
+    }
+
     private Metadata CreateHeaders(string authorizationHeader)
     {
         var serviceKey = configuration["InternalGrpc:ServiceKey"]
@@ -96,5 +138,5 @@ public sealed class GrpcEmployeeDirectory(
         reply.LastName,
         reply.Email,
         reply.Roles.ToArray(),
-        DateTimeOffset.FromUnixTimeSeconds(reply.CreatedAtUnixSeconds));
+        DateTimeOffset.FromUnixTimeSeconds(reply.CreatedAtUnixSeconds), reply.IsActive, reply.Version);
 }

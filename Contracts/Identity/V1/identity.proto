@@ -9,6 +9,11 @@ service IdentityInternal {
   rpc GetEmployee (GetEmployeeRequest) returns (EmployeeReply);
   rpc CreateEmployee (CreateEmployeeRequest) returns (EmployeeReply);
   rpc AssignRole (AssignRoleRequest) returns (EmployeeReply);
+  rpc ListEmployees (ListEmployeesRequest) returns (ListEmployeesReply);
+  rpc UpdateEmployee (UpdateEmployeeRequest) returns (EmployeeReply);
+  rpc DeleteEmployee (ChangeEmployeeStatusRequest) returns (EmployeeReply);
+  rpc RestoreEmployee (ChangeEmployeeStatusRequest) returns (EmployeeReply);
+  rpc ValidateSession (ValidateSessionRequest) returns (ValidateSessionReply);
 }
 
 message LoginRequest {
@@ -45,4 +50,42 @@ message EmployeeReply {
   string email = 4;
   repeated string roles = 5;
   int64 created_at_unix_seconds = 6;
+  bool is_active = 7;
+  string version = 8;
+}
+
+message ListEmployeesRequest {
+  int32 page_number = 1;
+  int32 page_size = 2;
+  string search = 3;
+  string role = 4;
+  string status = 5;
+}
+
+message ListEmployeesReply {
+  repeated EmployeeReply items = 1;
+  int32 total_count = 2;
+}
+
+message UpdateEmployeeRequest {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string email = 4;
+  repeated string roles = 5;
+  string version = 6;
+}
+
+message ChangeEmployeeStatusRequest {
+  string user_id = 1;
+  string version = 2;
+}
+
+message ValidateSessionRequest {
+  string user_id = 1;
+  string session_version = 2;
+}
+
+message ValidateSessionReply {
+  bool valid = 1;
 }

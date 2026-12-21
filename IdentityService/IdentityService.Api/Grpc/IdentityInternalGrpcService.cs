@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Grpc.Core;
 using HospitalManager.Contracts.Identity.V1;
 using IdentityService.Application.Authentication;
@@ -12,11 +12,12 @@ using System.Text;
 
 namespace IdentityService.Api.Grpc
 {
-    public sealed class IdentityInternalGrpcService(
+    public sealed partial class IdentityInternalGrpcService(
         UserManager<ApplicationUser> userManager,
         IAccessTokenGenerator tokenGenerator,
         IValidator<CreateEmployeeRequest> createEmployeeValidator,
-        HospitalIdentityDbContext hospitalIdentityDbContext)
+        HospitalIdentityDbContext hospitalIdentityDbContext,
+        Microsoft.Extensions.Configuration.IConfiguration configuration)
         : IdentityInternal.IdentityInternalBase
     {
         public override async Task<LoginReply> Login(
@@ -25,7 +26,7 @@ namespace IdentityService.Api.Grpc
         {
             var user = await userManager.FindByEmailAsync(request.Email);
 
-            if (user is null || await userManager.IsLockedOutAsync(user))
+            if (user is null || !user.IsActive || await userManager.IsLockedOutAsync(user))
             {
                 throw new RpcException(new Status(
                     StatusCode.Unauthenticated,
@@ -65,7 +66,8 @@ namespace IdentityService.Api.Grpc
                     user.Email ?? string.Empty,
                     user.FirstName,
                     user.LastName,
-                    roles));
+                    roles,
+                    user.SessionVersion));
 
             return new LoginReply
             {
@@ -104,7 +106,9 @@ namespace IdentityService.Api.Grpc
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email ?? string.Empty,
-                CreatedAtUnixSeconds = user.CreatedAt.ToUnixTimeSeconds()
+                CreatedAtUnixSeconds = user.CreatedAt.ToUnixTimeSeconds(),
+                IsActive = user.IsActive,
+                Version = user.ConcurrencyStamp ?? string.Empty
             };
 
             reply.Roles.AddRange(roles);
@@ -172,6 +176,8 @@ namespace IdentityService.Api.Grpc
                 LastName = request.LastName,
                 Email = request.Email,
                 CreatedAtUnixSeconds = newUser.CreatedAt.ToUnixTimeSeconds(),
+                IsActive = newUser.IsActive,
+                Version = newUser.ConcurrencyStamp ?? string.Empty,
             };
 
             reply.Roles.AddRange(request.Roles);
@@ -204,13 +210,8 @@ namespace IdentityService.Api.Grpc
 
             if (!await userManager.IsInRoleAsync(user, request.Role))
             {
-                var result = await userManager.AddToRoleAsync(user, request.Role);
-                if (!result.Succeeded)
-                {
-                    throw new RpcException(new Status(
-                        StatusCode.Internal,
-                        "The role could not be assigned."));
-                }
+                user.SessionVersion = Guid.NewGuid();
+                EnsureEmployeeSaved(await userManager.AddToRoleAsync(user, request.Role));
             }
 
             var roles = await userManager.GetRolesAsync(user);
@@ -220,7 +221,9 @@ namespace IdentityService.Api.Grpc
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email ?? string.Empty,
-                CreatedAtUnixSeconds = user.CreatedAt.ToUnixTimeSeconds()
+                CreatedAtUnixSeconds = user.CreatedAt.ToUnixTimeSeconds(),
+                IsActive = user.IsActive,
+                Version = user.ConcurrencyStamp ?? string.Empty
             };
             reply.Roles.AddRange(roles);
             return reply;

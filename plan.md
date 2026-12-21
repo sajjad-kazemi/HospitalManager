@@ -50,7 +50,7 @@ Immediately before the first Identity migration, inspect the `identity` database
 
 ## 5. JWT authentication and authorization
 
-Verify credentials through Identity. Issue short-lived RSA-signed JWTs with user ID and role claims. IdentityService holds the private signing key; PatientService validates tokens with the public key, issuer, audience, signature, algorithm, and lifetime. Define named authorization policies and enable Bearer authentication in Swagger. Existing tokens retain role claims until expiration; defer refresh tokens and revocation.
+Verify credentials through Identity. Issue short-lived RSA-signed JWTs with user ID and role claims. IdentityService holds the private signing key; PatientService validates tokens with the public key, issuer, audience, signature, algorithm, and lifetime. Define named authorization policies and enable Bearer authentication in Swagger. The later employee-management milestone adds per-request account and session validation so role changes revoke older tokens. Refresh tokens remain deferred.
 
 **Checkpoint:** Valid, invalid, and expired tokens behave correctly; role-restricted requests receive the expected 401 or 403 response.
 

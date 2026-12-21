@@ -36,6 +36,19 @@ public sealed class PatientsController(IPatientRegistrationService registrationS
         return CreatedAtAction("GetById", new { id = patient.Id }, patient);
     }
 
+    /// <summary>Updates the patient's demographic information.</summary>
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = "PatientRegistration")]
+    [ValidateRequest(typeof(RegisterPatientRequest))]
+    [ProducesResponseType<PatientDetails>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public Task<PatientDetails> UpdateAsync(Guid id, RegisterPatientRequest request, CancellationToken cancellationToken)
+        => registrationService.UpdateAsync(id, request, cancellationToken);
+
     [HttpGet("{id:guid}")]
     [ProducesResponseType<PatientDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

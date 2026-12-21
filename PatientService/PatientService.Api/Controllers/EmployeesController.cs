@@ -9,6 +9,34 @@ namespace PatientService.Api.Controllers;
 [Authorize(Policy = "AdminOnly")]
 public sealed class EmployeesController(IEmployeeDirectory employeeDirectory) : ApiControllerBase
 {
+    [HttpGet]
+    [ValidateRequest(typeof(ListEmployeesQuery))]
+    public Task<PatientService.Application.Pagination.PagedResult<EmployeeDetails>> ListAsync(
+        [FromQuery] ListEmployeesQuery query, CancellationToken cancellationToken) =>
+        employeeDirectory.ListAsync(query, Request.Headers.Authorization.ToString(), cancellationToken);
+
+    [HttpPut("{id:guid}")]
+    [ValidateRequest(typeof(UpdateEmployeeRequest))]
+    public Task<EmployeeDetails> UpdateAsync(Guid id, UpdateEmployeeRequest request, CancellationToken cancellationToken) =>
+        employeeDirectory.UpdateAsync(id, request, Request.Headers.Authorization.ToString(), cancellationToken);
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteAsync(Guid id, [FromQuery] string? version, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(version) || version.Length > 100)
+            return ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                ["version"] = ["An employee version is required."]
+            }) { Status = 400 });
+        return Ok(await employeeDirectory.SetActiveAsync(id, version, false,
+            Request.Headers.Authorization.ToString(), cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/restore")]
+    [ValidateRequest(typeof(RestoreEmployeeRequest))]
+    public Task<EmployeeDetails> RestoreAsync(Guid id, RestoreEmployeeRequest request, CancellationToken cancellationToken) =>
+        employeeDirectory.SetActiveAsync(id, request.Version, true, Request.Headers.Authorization.ToString(), cancellationToken);
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {

@@ -17,18 +17,29 @@ public sealed class PatientRegistrationService(
         if (await patientRepository.NationalCodeExistsAsync(nationalCode, cancellationToken))
             throw new ConflictException("A patient with this national code already exists.");
 
-        var patient = new Patient
-        {
-            NationalCode = nationalCode,
-            BirthDate = request.BirthDate,
-            FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim(),
-            Gender = request.Gender
-        };
-
+        var patient = new Patient();
+        ApplyDetails(patient, request);
         patientRepository.Add(patient);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Map(patient);
+    }
+
+    public async Task<PatientDetails> UpdateAsync(Guid id, RegisterPatientRequest request, CancellationToken cancellationToken)
+    {
+        var patient = await patientRepository.GetForUpdateAsync(id, cancellationToken)
+            ?? throw new NotFoundException("Patient not found.");
+        ApplyDetails(patient, request);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return Map(patient);
+    }
+
+    private static void ApplyDetails(Patient patient, RegisterPatientRequest request)
+    {
+        patient.FirstName = request.FirstName.Trim();
+        patient.LastName = request.LastName.Trim();
+        patient.NationalCode = request.NationalCode.Trim();
+        patient.BirthDate = request.BirthDate;
+        patient.Gender = request.Gender;
     }
 
     public async Task<PatientDetails?> GetByIdAsync(Guid id, CancellationToken cancellationToken)

@@ -22,6 +22,9 @@ public sealed class PatientRepository(PatientDbContext dbContext) : IPatientRepo
     public Task<bool> NationalCodeExistsAsync(string nationalCode, CancellationToken cancellationToken) =>
         dbContext.Patients.AnyAsync(patient => patient.NationalCode == nationalCode, cancellationToken);
 
+    public Task<Patient?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken) =>
+        dbContext.Patients.SingleOrDefaultAsync(patient => patient.Id == id, cancellationToken);
+
     public Task<Patient?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Patients.AsNoTracking()
             .SingleOrDefaultAsync(patient => patient.Id == id, cancellationToken);

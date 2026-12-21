@@ -1,3 +1,6 @@
+using PatientService.Api.Authentication;
+using PatientService.Application.Navigation;
+using PatientService.Infrastructure.Navigation;
 using PatientService.Application.Discharges;
 using PatientService.Infrastructure.Discharges;
 using PatientService.Application.Transfers;
@@ -36,6 +39,10 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<IMenuRepository, MenuRepository>();
+builder.Services.AddScoped<MenuDirectory>();
+builder.Services.AddScoped<IValidator<UpdateMenuItemRequest>, UpdateMenuItemRequestValidator>();
+builder.Services.AddScoped<IValidator<CreateMenuItemRequest>, CreateMenuItemRequestValidator>();
 var uiOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 {
@@ -99,6 +106,7 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
+        options.EventsType = typeof(IdentitySessionEvents);
 
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -164,6 +172,10 @@ builder.Services.AddScoped<
     GrpcIdentityLoginClient>();
 
 builder.Services.AddScoped<IEmployeeDirectory, GrpcEmployeeDirectory>();
+builder.Services.AddScoped<IdentitySessionEvents>();
+builder.Services.AddScoped<IValidator<ListEmployeesQuery>, ListEmployeesQueryValidator>();
+builder.Services.AddScoped<IValidator<PatientService.Application.Employees.UpdateEmployeeRequest>, UpdateEmployeeRequestValidator>();
+builder.Services.AddScoped<IValidator<RestoreEmployeeRequest>, RestoreEmployeeRequestValidator>();
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<IAdmissionRepository, AdmissionRepository>();

@@ -26,6 +26,7 @@ public sealed class GlobalExceptionHandler(
                 RpcStatus.Unauthenticated => (401, "Authentication failed."),
                 RpcStatus.PermissionDenied => (403, "You are not allowed to perform this operation."),
                 RpcStatus.NotFound => (404, "The requested resource was not found."),
+                RpcStatus.Aborted or RpcStatus.FailedPrecondition => (409, "The employee change conflicts with the current state."),
                 RpcStatus.AlreadyExists => (409, "The resource already exists."),
                 RpcStatus.Unavailable or RpcStatus.DeadlineExceeded => (503, "IdentityService is unavailable."),
                 _ => (502, "IdentityService could not complete the request.")

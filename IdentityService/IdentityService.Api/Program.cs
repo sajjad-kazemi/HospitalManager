@@ -84,6 +84,25 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false;
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() is not null)
+                    return;
+                var principal = context.Principal;
+                if (!Guid.TryParse(principal?.FindFirst("sub")?.Value, out var id) ||
+                    !Guid.TryParse(principal?.FindFirst("session_version")?.Value, out var version))
+                {
+                    context.Fail("A current session is required.");
+                    return;
+                }
+                var db = context.HttpContext.RequestServices.GetRequiredService<HospitalIdentityDbContext>();
+                if (!await db.Users.AnyAsync(user => user.Id == id && user.IsActive && user.SessionVersion == version,
+                    context.HttpContext.RequestAborted))
+                    context.Fail("The session is no longer valid.");
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,

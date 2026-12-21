@@ -200,6 +200,218 @@ namespace PatientService.Infrastructure.Migrations
                     b.ToTable("MedicalRecords", (string)null);
                 });
 
+            modelBuilder.Entity("PatientService.Domain.Entities.MenuItem", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MenuItems", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = "patients",
+                            Destination = "patients",
+                            IsVisible = true,
+                            SortOrder = 10,
+                            Title = "بیماران"
+                        },
+                        new
+                        {
+                            Id = "admissions",
+                            Destination = "admissions",
+                            IsVisible = true,
+                            SortOrder = 11,
+                            Title = "پذیرش‌ها"
+                        },
+                        new
+                        {
+                            Id = "transfers",
+                            Destination = "transfers",
+                            IsVisible = true,
+                            SortOrder = 12,
+                            Title = "انتقال‌ها"
+                        },
+                        new
+                        {
+                            Id = "discharges",
+                            Destination = "discharges",
+                            IsVisible = true,
+                            SortOrder = 13,
+                            Title = "ترخیص‌ها"
+                        },
+                        new
+                        {
+                            Id = "departments",
+                            Destination = "departments",
+                            IsVisible = true,
+                            SortOrder = 14,
+                            Title = "بخش‌های بیمارستان"
+                        },
+                        new
+                        {
+                            Id = "users",
+                            Destination = "users",
+                            IsVisible = true,
+                            SortOrder = 20,
+                            Title = "مدیریت کاربران"
+                        },
+                        new
+                        {
+                            Id = "menu",
+                            Destination = "menu",
+                            IsVisible = true,
+                            SortOrder = 30,
+                            Title = "مدیریت منو"
+                        });
+                });
+
+            modelBuilder.Entity("PatientService.Domain.Entities.MenuItemRole", b =>
+                {
+                    b.Property<string>("MenuItemId")
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("MenuItemId", "Role");
+
+                    b.ToTable("MenuItemRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            MenuItemId = "patients",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "patients",
+                            Role = "Receptionist"
+                        },
+                        new
+                        {
+                            MenuItemId = "patients",
+                            Role = "Doctor"
+                        },
+                        new
+                        {
+                            MenuItemId = "patients",
+                            Role = "Nurse"
+                        },
+                        new
+                        {
+                            MenuItemId = "admissions",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "admissions",
+                            Role = "Doctor"
+                        },
+                        new
+                        {
+                            MenuItemId = "admissions",
+                            Role = "Nurse"
+                        },
+                        new
+                        {
+                            MenuItemId = "admissions",
+                            Role = "Receptionist"
+                        },
+                        new
+                        {
+                            MenuItemId = "transfers",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "transfers",
+                            Role = "Doctor"
+                        },
+                        new
+                        {
+                            MenuItemId = "transfers",
+                            Role = "Nurse"
+                        },
+                        new
+                        {
+                            MenuItemId = "discharges",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "discharges",
+                            Role = "Doctor"
+                        },
+                        new
+                        {
+                            MenuItemId = "discharges",
+                            Role = "Nurse"
+                        },
+                        new
+                        {
+                            MenuItemId = "discharges",
+                            Role = "Receptionist"
+                        },
+                        new
+                        {
+                            MenuItemId = "departments",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "departments",
+                            Role = "Doctor"
+                        },
+                        new
+                        {
+                            MenuItemId = "departments",
+                            Role = "Nurse"
+                        },
+                        new
+                        {
+                            MenuItemId = "departments",
+                            Role = "Receptionist"
+                        },
+                        new
+                        {
+                            MenuItemId = "users",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "menu",
+                            Role = "Admin"
+                        });
+                });
+
             modelBuilder.Entity("PatientService.Domain.Entities.Patient", b =>
                 {
                     b.Property<Guid>("Id")
@@ -370,6 +582,15 @@ namespace PatientService.Infrastructure.Migrations
                     b.Navigation("Admission");
                 });
 
+            modelBuilder.Entity("PatientService.Domain.Entities.MenuItemRole", b =>
+                {
+                    b.HasOne("PatientService.Domain.Entities.MenuItem", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PatientService.Domain.Entities.Transfer", b =>
                 {
                     b.HasOne("PatientService.Domain.Entities.Admission", "Admission")
@@ -413,6 +634,11 @@ namespace PatientService.Infrastructure.Migrations
                     b.Navigation("IncomingTransfers");
 
                     b.Navigation("OutgoingTransfers");
+                });
+
+            modelBuilder.Entity("PatientService.Domain.Entities.MenuItem", b =>
+                {
+                    b.Navigation("Roles");
                 });
 
             modelBuilder.Entity("PatientService.Domain.Entities.Patient", b =>

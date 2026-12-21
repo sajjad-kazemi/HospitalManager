@@ -8,8 +8,10 @@ GET /auth/me returns identity and roles. Admin can perform every operation below
 
 | Resource | Routes | Roles besides Admin |
 |---|---|---|
-| Employees | GET /employees/{id}; POST /employees; POST /employees/{id}/roles | None |
-| Patients | POST /patients | Receptionist |
+| Employees | GET/POST /employees; GET/PUT/DELETE /employees/{id}; POST /employees/{id}/roles; POST /employees/{id}/restore | None |
+| Navigation | GET /menu | Authenticated employees |
+| Menu settings | GET/POST /admin/menu-items; GET /admin/menu-items/destinations; PUT /admin/menu-items/{id} | None |
+| Patients | POST /patients; PUT /patients/{id} (same demographic fields) | Receptionist |
 | Patients | POST /patients/search; GET /patients/{id} | Receptionist, Doctor, Nurse |
 | Departments | GET /departments | Authenticated employees |
 | Admissions | POST /admissions; POST /admissions/{id}/assign-department | Receptionist |
@@ -121,14 +123,13 @@ Creation: 201 with object and Location. Reads/actions: 200. No-result pages:
 - 404: referenced resource does not exist.
 - 409: business state or concurrency conflict. Reload the resource and show a
   safe message. Do not automatically retry state-changing commands.
-- 503: Identity unavailable/timeout for login or employee operations.
-  Existing JWT hospital operations still validate locally.
+- 503: Identity is unavailable or timed out. Protected actions require current account and session validation.
 - 500/502: unexpected/internal failure. Use traceId for diagnostics.
 
 Global failures use ProblemDetails: status, title, instance, traceId.
 Validation includes field keys such as Filters[0].Value. Ordinary controller
 401/404 responses may use ASP.NET Core's default format: traceId is not mandatory
-on every response. Role changes do not immediately update issued tokens.
+on every response. Role changes, deactivation and restoration invalidate previously issued tokens.
 
 ## UI screen checklist
 
@@ -136,4 +137,6 @@ Login → patient table → patient admissions → admission details.
 Compose admission details from GET admission, medical records (Doctor/Admin)
 and admission history. Department lookup supplies dropdowns. Transfer/discharge
 screens use search, detail, history and role-controlled action buttons.
-Employee creation and role assignment are Admin-only.
+Employee and menu administration are Admin-only.
+
+See [administration examples](ADMIN.md) for request bodies and version fields.

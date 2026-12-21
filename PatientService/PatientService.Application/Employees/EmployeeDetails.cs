@@ -6,4 +6,6 @@ public sealed record EmployeeDetails(
     string LastName,
     string Email,
     IReadOnlyList<string> Roles,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsActive,
+    string Version);

@@ -76,7 +76,8 @@ In Visual Studio Package Manager Console (PM>, not a PowerShell terminal):
     Update-Database -Context HospitalIdentityDbContext -Project IdentityService.Infrastructure -StartupProject IdentityService.Api
     Update-Database -Context PatientDbContext -Project PatientService.Infrastructure -StartupProject PatientService.Api
 
-Apply the existing migrations. Do not generate another initial migration.
+Apply the existing migrations, including AddEmployeeSessions (Identity) and
+AddNavigationMenu (Patient). Sign in again after updating both services.
 Startup does not apply migrations or drop databases. Preserve existing data.
 
 From the repository root:
@@ -98,8 +99,10 @@ Only Patient launches a browser. Alternatively use two separate terminals:
 
 Open https://localhost:7201/swagger. POST /api/auth/login with your configured
 Admin account; paste accessToken into Authorize. The frontend calls only Patient.
-Identity signs JWTs, Patient validates locally; roles remain valid until token
-expiration. Sign-out discards the token. Refresh/revocation is deferred.
+Identity signs JWTs. Patient checks the JWT signature and asks Identity to
+verify the account and session version for each protected request. Deactivation,
+restoration and role changes invalidate earlier tokens. If Identity is
+unavailable, protected requests return 503. Sign-out discards the token.
 
 Stop Visual Studio debugging or Ctrl+C in both terminals when finished. Running
 services can lock DLLs: stop them before rebuilding.

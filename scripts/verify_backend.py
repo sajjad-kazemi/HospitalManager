@@ -203,7 +203,7 @@ class Smoke:
             "email": self.identity_config["BootstrapAdmin:Email"],
             "password": self.identity_config["BootstrapAdmin:Password"]
         }, expected=503, authenticated=False)
-        self.http("/api/patients/search", {})  # Existing JWT validates locally.
+        self.http("/api/patients/search", {}, expected=503)  # Account status cannot be verified during the outage.
 
     def cleanup(self):
         try:
