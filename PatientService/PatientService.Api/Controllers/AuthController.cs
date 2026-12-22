@@ -19,6 +19,7 @@ public sealed class AuthController(IIdentityLoginClient identityLoginClient) : A
         Email = User.FindFirst(JwtRegisteredClaimNames.Email)?.Value,
         FirstName = User.FindFirst(JwtRegisteredClaimNames.GivenName)?.Value,
         LastName = User.FindFirst(JwtRegisteredClaimNames.FamilyName)?.Value,
+        Permissions = User.FindAll(HospitalManager.Contracts.Identity.V1.Permissions.Claim).Select(claim => claim.Value),
         Roles = User.FindAll("role").Select(claim => claim.Value)
     });
 

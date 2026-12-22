@@ -283,6 +283,14 @@ namespace PatientService.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = "permissions",
+                            Destination = "permissions",
+                            IsVisible = true,
+                            SortOrder = 25,
+                            Title = "مدیریت دسترسی‌ها"
+                        },
+                        new
+                        {
                             Id = "menu",
                             Destination = "menu",
                             IsVisible = true,
@@ -403,6 +411,11 @@ namespace PatientService.Infrastructure.Migrations
                         new
                         {
                             MenuItemId = "users",
+                            Role = "Admin"
+                        },
+                        new
+                        {
+                            MenuItemId = "permissions",
                             Role = "Admin"
                         },
                         new

@@ -131,28 +131,8 @@ builder.Services
 builder.Services.AddSingleton<RSA>(_ => rsa);
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("ReadClinical", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Admin", "Receptionist", "Doctor", "Nurse"));
-    options.AddPolicy("ReadDischarges", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Doctor", "Receptionist", "Admin"));
-    options.AddPolicy("RequestDischarges", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Admin"));
-    options.AddPolicy("ApproveDischarges", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
-    options.AddPolicy("CompleteDischarges", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
-    options.AddPolicy("ReadTransfers", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Doctor", "Admin"));
-    options.AddPolicy("OperateTransfers", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Nurse", "Admin"));
-    options.AddPolicy("ApproveTransfers", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
-    options.AddPolicy("ManageMedicalRecords", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Doctor", "Admin"));
-    options.AddPolicy("ManageAdmissions", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
-    options.AddPolicy("PatientRegistration", policy =>
-        policy.RequireAuthenticatedUser().RequireRole("Receptionist", "Admin"));
+    foreach (var key in Permissions.All)
+        options.AddPolicy(key, policy => policy.RequireAuthenticatedUser().RequireClaim(Permissions.Claim, key));
     options.AddPolicy("AdminOnly", policy =>
         policy.RequireAuthenticatedUser()
               .RequireRole("Admin"));

@@ -77,7 +77,7 @@ namespace IdentityService.Api.Grpc
             };
         }
 
-        [Authorize(Policy = "AdminOnly")]
+        [Authorize(Policy = "employees.read")]
         public override async Task<EmployeeReply> GetEmployee(
             GetEmployeeRequest request,
             ServerCallContext context)
@@ -115,7 +115,7 @@ namespace IdentityService.Api.Grpc
             return reply;
         }
 
-        [Authorize(Policy = "AdminOnly")]
+        [Authorize(Policy = "employees.create")]
         public override async Task<EmployeeReply> CreateEmployee(
             CreateEmployeeRequest request,
             ServerCallContext context)
@@ -130,6 +130,11 @@ namespace IdentityService.Api.Grpc
                     "Invalid employee details."));
             }
 
+            if (request.Roles.Count > 0)
+            {
+                RequireRoleAssignment(context);
+                ProtectAdminGrant(context, request.Roles);
+            }
             var newUser = new ApplicationUser
             {
                 Id = Guid.NewGuid(),
@@ -187,7 +192,7 @@ namespace IdentityService.Api.Grpc
         }
 
 
-        [Authorize(Policy = "AdminOnly")]
+        [Authorize(Policy = "employees.assignRoles")]
         public override async Task<EmployeeReply> AssignRole(
             AssignRoleRequest request,
             ServerCallContext context)
@@ -208,6 +213,10 @@ namespace IdentityService.Api.Grpc
                     "Employee not found."));
             }
 
+            RequireRoleAssignment(context, user);
+            ProtectAdminGrant(context, [request.Role]);
+            if (await userManager.IsInRoleAsync(user, HospitalRoles.Admin) && !context.GetHttpContext().User.IsInRole("Admin"))
+                throw EmployeeFault(StatusCode.PermissionDenied, "Administrator account is protected.");
             if (!await userManager.IsInRoleAsync(user, request.Role))
             {
                 user.SessionVersion = Guid.NewGuid();

@@ -8,10 +8,10 @@ using PatientService.Application.Patients;
 namespace PatientService.Api.Controllers;
 
 [Route("api/patients")]
-[Authorize(Policy = "ReadClinical")]
 public sealed class PatientsController(IPatientRegistrationService registrationService) : ApiControllerBase
 {
     /// <summary>Searches patients using allowed field filters and paged results, newest first.</summary>
+    [Authorize(Policy = "patients.read")]
     [HttpPost("search")]
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<PatientDetails>>(StatusCodes.Status200OK)]
@@ -23,8 +23,8 @@ public sealed class PatientsController(IPatientRegistrationService registrationS
     {
         return Ok(await registrationService.ListAsync(request, cancellationToken));
     }
+    [Authorize(Policy = "patients.create")]
     [HttpPost]
-    [Authorize(Policy = "PatientRegistration")]
     [ValidateRequest(typeof(RegisterPatientRequest))]
     [ProducesResponseType<PatientDetails>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -37,8 +37,8 @@ public sealed class PatientsController(IPatientRegistrationService registrationS
     }
 
     /// <summary>Updates the patient's demographic information.</summary>
+    [Authorize(Policy = "patients.edit")]
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "PatientRegistration")]
     [ValidateRequest(typeof(RegisterPatientRequest))]
     [ProducesResponseType<PatientDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -49,6 +49,7 @@ public sealed class PatientsController(IPatientRegistrationService registrationS
     public Task<PatientDetails> UpdateAsync(Guid id, RegisterPatientRequest request, CancellationToken cancellationToken)
         => registrationService.UpdateAsync(id, request, cancellationToken);
 
+    [Authorize(Policy = "patients.read")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<PatientDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

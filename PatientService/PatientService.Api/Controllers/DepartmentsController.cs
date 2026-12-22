@@ -5,9 +5,9 @@ using PatientService.Application.Departments;
 namespace PatientService.Api.Controllers;
 
 [Route("api/departments")]
-[Authorize]
 public sealed class DepartmentsController(IDepartmentDirectory departments) : ApiControllerBase
 {
+    [Authorize(Policy = "departments.read")]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<DepartmentDetails>>(200)]
     public async Task<IActionResult> ListAsync(CancellationToken cancellationToken) =>

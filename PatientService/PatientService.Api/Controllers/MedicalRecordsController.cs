@@ -7,9 +7,9 @@ using PatientService.Application.MedicalRecords;
 namespace PatientService.Api.Controllers;
 
 [Route("api/admissions/{admissionId:guid}/medical-records")]
-[Authorize(Policy = "ManageMedicalRecords")]
 public sealed class MedicalRecordsController(IMedicalRecordService service) : ApiControllerBase
 {
+    [Authorize(Policy = "records.create")]
     [HttpPost]
     [ValidateRequest(typeof(CreateMedicalRecordRequest))]
     [ProducesResponseType<MedicalRecordDetails>(201)]
@@ -27,6 +27,7 @@ public sealed class MedicalRecordsController(IMedicalRecordService service) : Ap
         return CreatedAtAction("GetById", new { admissionId, recordId = record.Id }, record);
     }
 
+    [Authorize(Policy = "records.read")]
     [HttpGet("{recordId:guid}")]
     [ProducesResponseType<MedicalRecordDetails>(200)]
     [ProducesResponseType(404)]
@@ -37,6 +38,7 @@ public sealed class MedicalRecordsController(IMedicalRecordService service) : Ap
         return record is null ? NotFound() : Ok(record);
     }
 
+    [Authorize(Policy = "records.read")]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<MedicalRecordDetails>>(200)]
     [ProducesResponseType<ProblemDetails>(404)]

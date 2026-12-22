@@ -34,6 +34,7 @@ public sealed class MenuDirectory(IMenuRepository menu, IUnitOfWork work)
             new("discharges", "/discharges"),
             new("departments", "/departments"),
             new("users", "/admin/users"),
+            new("permissions", "/admin/permissions"),
             new("menu", "/admin/menu")
         });
 
@@ -42,7 +43,7 @@ public sealed class MenuDirectory(IMenuRepository menu, IUnitOfWork work)
     {
         var items = await menu.ListAsync(cancellationToken);
         return items.Where(item => allowedDestinations.Contains(item.Destination) &&
-                (item.Id == ProtectedItem || (item.IsVisible && item.Roles.Any(role => roles.Contains(role.Role)))))
+                ((item.Id is ProtectedItem or "permissions" && roles.Contains("Admin")) || (item.IsVisible && item.Roles.Any(role => roles.Contains(role.Role)))))
             .Select(item => new MenuLink(item.Id, item.Title, Path(item.Destination))).ToArray();
     }
 
@@ -75,7 +76,7 @@ public sealed class MenuDirectory(IMenuRepository menu, IUnitOfWork work)
             ?? throw new NotFoundException("Menu item not found.");
         if (Convert.ToBase64String(item.RowVersion) != request.Version)
             throw new ConflictException("The menu item was changed.");
-        if (id == ProtectedItem && (!request.IsVisible ||
+        if (id is ProtectedItem or "permissions" && (!request.IsVisible ||
             request.Roles.Count != 1 || request.Roles[0] != "Admin"))
             throw new ConflictException("Menu administration must remain available to administrators.");
 
@@ -94,7 +95,7 @@ public sealed class MenuDirectory(IMenuRepository menu, IUnitOfWork work)
 
     private static MenuItemDetails Map(MenuItem item) => new(item.Id, item.Title, Path(item.Destination),
         item.SortOrder, item.IsVisible, item.Roles.Select(role => role.Role).Order().ToArray(),
-        Convert.ToBase64String(item.RowVersion), item.Id == ProtectedItem);
+        Convert.ToBase64String(item.RowVersion), item.Id is ProtectedItem or "permissions");
 
     private static string Path(string destination) =>
         Destinations.Single(target => target.Id == destination).Path;

@@ -8,11 +8,10 @@ using PatientService.Application.Discharges;
 namespace PatientService.Api.Controllers;
 
 [Route("api/discharges")]
-[Authorize(Policy = "ReadDischarges")]
 public sealed class DischargesController(IDischargeService service) : ApiControllerBase
 {
+    [Authorize(Policy = "discharges.request")]
     [HttpPost]
-    [Authorize(Policy = "RequestDischarges")]
     [ValidateRequest(typeof(CreateDischargeRequest))]
     [ProducesResponseType<DischargeDetails>(201)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
@@ -25,8 +24,8 @@ public sealed class DischargesController(IDischargeService service) : ApiControl
         return CreatedAtAction("GetById", new { id = discharge.Id }, discharge);
     }
 
+    [Authorize(Policy = "discharges.approve")]
     [HttpPost("{id:guid}/approve")]
-    [Authorize(Policy = "ApproveDischarges")]
     [ProducesResponseType<DischargeDetails>(200)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> ApproveAsync(Guid id, CancellationToken cancellationToken)
@@ -35,8 +34,8 @@ public sealed class DischargesController(IDischargeService service) : ApiControl
         return Ok(await service.ApproveAsync(id, actor, cancellationToken));
     }
 
+    [Authorize(Policy = "discharges.reject")]
     [HttpPost("{id:guid}/reject")]
-    [Authorize(Policy = "ApproveDischarges")]
     [ProducesResponseType<DischargeDetails>(200)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> RejectAsync(Guid id, CancellationToken cancellationToken)
@@ -45,8 +44,8 @@ public sealed class DischargesController(IDischargeService service) : ApiControl
         return Ok(await service.RejectAsync(id, actor, cancellationToken));
     }
 
+    [Authorize(Policy = "discharges.complete")]
     [HttpPost("{id:guid}/complete")]
-    [Authorize(Policy = "CompleteDischarges")]
     [ProducesResponseType<DischargeDetails>(200)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> CompleteAsync(Guid id, CancellationToken cancellationToken)
@@ -55,6 +54,7 @@ public sealed class DischargesController(IDischargeService service) : ApiControl
         return Ok(await service.CompleteAsync(id, actor, cancellationToken));
     }
 
+    [Authorize(Policy = "discharges.read")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<DischargeDetails>(200)]
     [ProducesResponseType(404)]
@@ -64,12 +64,14 @@ public sealed class DischargesController(IDischargeService service) : ApiControl
         return discharge is null ? NotFound() : Ok(discharge);
     }
 
+    [Authorize(Policy = "discharges.read")]
     [HttpPost("search")]
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<DischargeDetails>>(200)]
     public async Task<IActionResult> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
         Ok(await service.ListAsync(request, cancellationToken));
 
+    [Authorize(Policy = "discharges.read")]
     [HttpGet("{id:guid}/history")]
     [ProducesResponseType<IReadOnlyList<DischargeHistoryDetails>>(200)]
     public async Task<IActionResult> HistoryAsync(Guid id, CancellationToken cancellationToken) =>

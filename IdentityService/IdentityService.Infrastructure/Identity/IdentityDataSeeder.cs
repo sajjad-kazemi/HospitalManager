@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -9,6 +9,7 @@ namespace IdentityService.Infrastructure.Identity
     public sealed class IdentityDataSeeder(
         RoleManager<IdentityRole<Guid>> roleManager,
         UserManager<ApplicationUser> userManager,
+        HospitalIdentityDbContext db,
         IConfiguration configuration)
     {
         public async Task SeedAsync()
@@ -22,6 +23,16 @@ namespace IdentityService.Infrastructure.Identity
                 new IdentityRole<Guid>(roleName));
 
                 EnsureSucceeded(result, $"creating role '{roleName}'");
+            }
+
+            foreach (var name in HospitalRoles.All.Where(name => name != HospitalRoles.Admin))
+            {
+                var role = await roleManager.FindByNameAsync(name);
+                if (await db.RolePermissionSets.FindAsync(role!.Id) != null) continue;
+                db.RolePermissionSets.Add(new RolePermissionSet { RoleId = role.Id });
+                db.RolePermissions.AddRange(PermissionDirectory.Defaults(name).Select(key =>
+                    new RolePermission { RoleId = role.Id, PermissionKey = key }));
+                await db.SaveChangesAsync();
             }
 
             var email = configuration["BootstrapAdmin:Email"]

@@ -9,11 +9,10 @@ using PatientService.Application.Admissions;
 namespace PatientService.Api.Controllers;
 
 [Route("api/admissions")]
-[Authorize(Policy = "ReadClinical")]
 public sealed class AdmissionsController(IAdmissionService admissionService) : ApiControllerBase
 {
+    [Authorize(Policy = "admissions.create")]
     [HttpPost]
-    [Authorize(Policy = "ManageAdmissions")]
     [ValidateRequest(typeof(CreateAdmissionRequest))]
     [ProducesResponseType<AdmissionDetails>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -34,8 +33,8 @@ public sealed class AdmissionsController(IAdmissionService admissionService) : A
         return CreatedAtAction("GetById", new { id = admission.Id }, admission);
     }
 
+    [Authorize(Policy = "admissions.assign")]
     [HttpPost("{id:guid}/assign-department")]
-    [Authorize(Policy = "ManageAdmissions")]
     [ValidateRequest(typeof(AssignDepartmentRequest))]
     [ProducesResponseType<AdmissionDetails>(200)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
@@ -50,16 +49,19 @@ public sealed class AdmissionsController(IAdmissionService admissionService) : A
 
         return Ok(await admissionService.AssignDepartmentAsync(id, request, userId, cancellationToken));
     }
+    [Authorize(Policy = "admissions.read")]
     [HttpPost("search")]
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<AdmissionDetails>>(200)]
     public async Task<IActionResult> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
         Ok(await admissionService.ListAsync(request, cancellationToken));
 
+    [Authorize(Policy = "admissions.read")]
     [HttpGet("{id:guid}/history")]
     [ProducesResponseType<IReadOnlyList<AdmissionHistoryDetails>>(200)]
     public async Task<IActionResult> HistoryAsync(Guid id, CancellationToken cancellationToken) =>
         Ok(await admissionService.HistoryAsync(id, cancellationToken));
+    [Authorize(Policy = "admissions.read")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<AdmissionDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -5,6 +5,8 @@ option csharp_namespace = "HospitalManager.Contracts.Identity.V1";
 package hospitalmanager.identity.v1;
 
 service IdentityInternal {
+  rpc GetRolePermissions (RoleNameRequest) returns (RolePermissionsReply);
+  rpc SetRolePermissions (SetPermissionsRequest) returns (RolePermissionsReply);
   rpc Login (LoginRequest) returns (LoginReply);
   rpc GetEmployee (GetEmployeeRequest) returns (EmployeeReply);
   rpc CreateEmployee (CreateEmployeeRequest) returns (EmployeeReply);
@@ -88,4 +90,8 @@ message ValidateSessionRequest {
 
 message ValidateSessionReply {
   bool valid = 1;
+  repeated string permissions = 2;
 }
+message RoleNameRequest { string role = 1; }
+message SetPermissionsRequest { string role = 1; string version = 2; repeated string permissions = 3; }
+message RolePermissionsReply { string role = 1; string version = 2; repeated string permissions = 3; }

@@ -8,11 +8,10 @@ using PatientService.Application.Transfers;
 namespace PatientService.Api.Controllers;
 
 [Route("api/transfers")]
-[Authorize(Policy = "ReadTransfers")]
 public sealed class TransfersController(ITransferService service) : ApiControllerBase
 {
+    [Authorize(Policy = "transfers.request")]
     [HttpPost]
-    [Authorize(Policy = "OperateTransfers")]
     [ValidateRequest(typeof(CreateTransferRequest))]
     [ProducesResponseType<TransferDetails>(201)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
@@ -25,8 +24,8 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
         return CreatedAtAction("GetById", new { id = transfer.Id }, transfer);
     }
 
+    [Authorize(Policy = "transfers.approve")]
     [HttpPost("{id:guid}/approve")]
-    [Authorize(Policy = "ApproveTransfers")]
     [ProducesResponseType<TransferDetails>(200)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> ApproveAsync(Guid id, CancellationToken cancellationToken)
@@ -35,8 +34,8 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
         return Ok(await service.ApproveAsync(id, actor, cancellationToken));
     }
 
+    [Authorize(Policy = "transfers.reject")]
     [HttpPost("{id:guid}/reject")]
-    [Authorize(Policy = "ApproveTransfers")]
     [ProducesResponseType<TransferDetails>(200)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> RejectAsync(Guid id, CancellationToken cancellationToken)
@@ -45,8 +44,8 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
         return Ok(await service.RejectAsync(id, actor, cancellationToken));
     }
 
+    [Authorize(Policy = "transfers.complete")]
     [HttpPost("{id:guid}/complete")]
-    [Authorize(Policy = "OperateTransfers")]
     [ProducesResponseType<TransferDetails>(200)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<IActionResult> CompleteAsync(Guid id, CancellationToken cancellationToken)
@@ -55,6 +54,7 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
         return Ok(await service.CompleteAsync(id, actor, cancellationToken));
     }
 
+    [Authorize(Policy = "transfers.read")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<TransferDetails>(200)]
     [ProducesResponseType(404)]
@@ -64,12 +64,14 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
         return transfer is null ? NotFound() : Ok(transfer);
     }
 
+    [Authorize(Policy = "transfers.read")]
     [HttpPost("search")]
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<TransferDetails>>(200)]
     public async Task<IActionResult> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
         Ok(await service.ListAsync(request, cancellationToken));
 
+    [Authorize(Policy = "transfers.read")]
     [HttpGet("{id:guid}/history")]
     [ProducesResponseType<IReadOnlyList<TransferHistoryDetails>>(200)]
     public async Task<IActionResult> HistoryAsync(Guid id, CancellationToken cancellationToken) =>

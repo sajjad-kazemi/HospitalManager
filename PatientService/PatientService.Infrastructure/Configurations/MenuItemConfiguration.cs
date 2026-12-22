@@ -23,6 +23,7 @@ public sealed class MenuItemConfiguration : IEntityTypeConfiguration<MenuItem>
             new { Id = "discharges", Destination = "discharges", Title = "ترخیص‌ها", SortOrder = 13, IsVisible = true },
             new { Id = "departments", Destination = "departments", Title = "بخش‌های بیمارستان", SortOrder = 14, IsVisible = true },
             new { Id = "users", Destination = "users", Title = "مدیریت کاربران", SortOrder = 20, IsVisible = true },
+            new { Id = "permissions", Destination = "permissions", Title = "مدیریت دسترسی‌ها", SortOrder = 25, IsVisible = true },
             new { Id = "menu", Destination = "menu", Title = "مدیریت منو", SortOrder = 30, IsVisible = true });
     }
 }
@@ -55,6 +56,7 @@ public sealed class MenuItemRoleConfiguration : IEntityTypeConfiguration<MenuIte
             new MenuItemRole { MenuItemId = "departments", Role = "Nurse" },
             new MenuItemRole { MenuItemId = "departments", Role = "Receptionist" },
             new MenuItemRole { MenuItemId = "users", Role = "Admin" },
+            new MenuItemRole { MenuItemId = "permissions", Role = "Admin" },
             new MenuItemRole { MenuItemId = "menu", Role = "Admin" });
     }
 }

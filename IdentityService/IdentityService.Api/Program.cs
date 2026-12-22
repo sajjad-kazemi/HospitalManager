@@ -60,6 +60,7 @@ builder.Services
     .AddEntityFrameworkStores<HospitalIdentityDbContext>();
 
 builder.Services.AddScoped<IdentityDataSeeder>();
+builder.Services.AddScoped<PermissionDirectory>();
 builder.Services.AddGrpc(options =>
     options.Interceptors.Add<ServiceKeyInterceptor>());
 
@@ -100,7 +101,15 @@ builder.Services
                 var db = context.HttpContext.RequestServices.GetRequiredService<HospitalIdentityDbContext>();
                 if (!await db.Users.AnyAsync(user => user.Id == id && user.IsActive && user.SessionVersion == version,
                     context.HttpContext.RequestAborted))
+                {
                     context.Fail("The session is no longer valid.");
+                    return;
+                }
+                var permissions = context.HttpContext.RequestServices.GetRequiredService<PermissionDirectory>();
+                var keys = await permissions.EffectiveAsync(id, context.HttpContext.RequestAborted);
+                var identity = (System.Security.Claims.ClaimsIdentity)principal!.Identity!;
+                foreach (var key in keys)
+                    identity.AddClaim(new System.Security.Claims.Claim(Permissions.Claim, key));
             }
         };
         options.TokenValidationParameters = new TokenValidationParameters
@@ -121,6 +130,8 @@ builder.Services
 
 builder.Services.AddAuthorization(options =>
 {
+    foreach (var key in Permissions.All)
+        options.AddPolicy(key, policy => policy.RequireAuthenticatedUser().RequireClaim(Permissions.Claim, key));
     options.AddPolicy("AdminOnly", policy =>
         policy.RequireAuthenticatedUser()
               .RequireRole("Admin"));

@@ -37,6 +37,9 @@ public sealed class IdentitySessionEvents(
                 cancellationToken: context.HttpContext.RequestAborted);
             if (!reply.Valid)
                 context.Fail("The session is no longer valid.");
+            else if (user!.Identity is System.Security.Claims.ClaimsIdentity claims)
+                foreach (var keyName in reply.Permissions)
+                    claims.AddClaim(new System.Security.Claims.Claim(Permissions.Claim, keyName));
         }
         catch (RpcException error) when (!context.HttpContext.RequestAborted.IsCancellationRequested)
         {

@@ -21,15 +21,18 @@ public sealed partial class IdentityInternalGrpcService
         if (!Guid.TryParse(request.UserId, out var id) ||
             !Guid.TryParse(request.SessionVersion, out var version))
             return new ValidateSessionReply();
-        return new ValidateSessionReply
+        var reply = new ValidateSessionReply
         {
             Valid = await hospitalIdentityDbContext.Users.AnyAsync(
                 user => user.Id == id && user.IsActive && user.SessionVersion == version,
                 context.CancellationToken)
         };
+        if (reply.Valid)
+            reply.Permissions.AddRange(await new PermissionDirectory(hospitalIdentityDbContext).EffectiveAsync(id, context.CancellationToken));
+        return reply;
     }
 
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "employees.read")]
     public override async Task<ListEmployeesReply> ListEmployees(
         ListEmployeesRequest request, ServerCallContext context)
     {
@@ -68,7 +71,7 @@ public sealed partial class IdentityInternalGrpcService
         return result;
     }
 
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "employees.edit")]
     public override Task<EmployeeReply> UpdateEmployee(UpdateEmployeeRequest request, ServerCallContext context)
     {
         var email = request.Email.Trim();
@@ -83,6 +86,11 @@ public sealed partial class IdentityInternalGrpcService
         return ModifyAsync(request.UserId, request.Version, context, async (user, currentRoles) =>
         {
             var newRoles = request.Roles.ToHashSet(StringComparer.Ordinal);
+            if (!newRoles.SetEquals(currentRoles))
+            {
+                RequireRoleAssignment(context, user);
+                ProtectAdminGrant(context, newRoles);
+            }
             var removingAdmin = currentRoles.Contains(HospitalRoles.Admin) && !newRoles.Contains(HospitalRoles.Admin);
             var isBootstrap = IsBootstrap(user);
             if (isBootstrap && !string.Equals(email, user.Email, StringComparison.OrdinalIgnoreCase))
@@ -110,11 +118,11 @@ public sealed partial class IdentityInternalGrpcService
         });
     }
 
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "employees.deactivate")]
     public override Task<EmployeeReply> DeleteEmployee(ChangeEmployeeStatusRequest request, ServerCallContext context) =>
         SetActiveAsync(request, false, context);
 
-    [Authorize(Policy = "AdminOnly")]
+    [Authorize(Policy = "employees.restore")]
     public override Task<EmployeeReply> RestoreEmployee(ChangeEmployeeStatusRequest request, ServerCallContext context) =>
         SetActiveAsync(request, true, context);
 
@@ -147,7 +155,10 @@ public sealed partial class IdentityInternalGrpcService
                 ?? throw EmployeeFault(StatusCode.NotFound, "Employee not found.");
             if (user.ConcurrencyStamp != version)
                 throw EmployeeFault(StatusCode.Aborted, "The employee was changed.");
-            var roles = await modify(user, await userManager.GetRolesAsync(user));
+            var originalRoles = await userManager.GetRolesAsync(user);
+            if (originalRoles.Contains(HospitalRoles.Admin) && !context.GetHttpContext().User.IsInRole("Admin"))
+                throw EmployeeFault(StatusCode.PermissionDenied, "Administrator account is protected.");
+            var roles = await modify(user, originalRoles);
             await tx.CommitAsync(ct);
             return Employee(user, roles);
         }
