@@ -19,19 +19,24 @@ public sealed class GlobalExceptionHandler(
             return true;
         }
 
-        var (status, title) = exception is InvalidFilterException ? (400, "The search filters are invalid.") : exception is NotFoundException ? (404, "The requested resource was not found.") : exception is ConflictException ? (409, "The change conflicts with an existing record.") : exception is RpcException rpc
-            ? rpc.StatusCode switch
+        var (status, title) = exception switch
+        {
+            InvalidFilterException => (400, "The search filters are invalid."),
+            NotFoundException => (404, "The requested resource was not found."),
+            ConflictException => (409, "The change conflicts with an existing record."),
+            RpcException rpc => rpc.StatusCode switch
             {
                 RpcStatus.InvalidArgument => (400, "The request is invalid."),
                 RpcStatus.Unauthenticated => (401, "Authentication failed."),
                 RpcStatus.PermissionDenied => (403, "You are not allowed to perform this operation."),
                 RpcStatus.NotFound => (404, "The requested resource was not found."),
-                RpcStatus.Aborted or RpcStatus.FailedPrecondition => (409, "The employee change conflicts with the current state."),
+                RpcStatus.Aborted or RpcStatus.FailedPrecondition => (409, "The change conflicts with the current state."),
                 RpcStatus.AlreadyExists => (409, "The resource already exists."),
                 RpcStatus.Unavailable or RpcStatus.DeadlineExceeded => (503, "IdentityService is unavailable."),
                 _ => (502, "IdentityService could not complete the request.")
-            }
-            : (500, "An unexpected error occurred.");
+            },
+            _ => (500, "An unexpected error occurred.")
+        };
 
         if (exception is RpcException rpcException)
         {

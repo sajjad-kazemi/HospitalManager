@@ -41,7 +41,11 @@ public sealed class IdentitySessionEvents(
                 foreach (var keyName in reply.Permissions)
                     claims.AddClaim(new System.Security.Claims.Claim(Permissions.Claim, keyName));
         }
-        catch (RpcException error) when (!context.HttpContext.RequestAborted.IsCancellationRequested)
+        catch (RpcException) when (context.HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            context.Fail("Request cancelled.");
+        }
+        catch (RpcException error)
         {
             logger.LogWarning("Identity session verification failed with status {Status}.", error.StatusCode);
             context.HttpContext.Items[SessionCheckFailed] = true;

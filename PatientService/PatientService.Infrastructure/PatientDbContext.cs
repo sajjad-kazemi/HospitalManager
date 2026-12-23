@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PatientService.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -19,6 +19,8 @@ namespace PatientService.Infrastructure
         public DbSet<Transfer> Transfers { get; set; }
         public DbSet<Discharge> Discharges { get; set; }
         public DbSet<ProcessHistory> ProcessHistories { get; set; }
+
+        public DbSet<HospitalManager.Auditing.AuditEntry> AuditEntries => Set<HospitalManager.Auditing.AuditEntry>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

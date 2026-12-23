@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PatientService.Api.Validation;
@@ -19,8 +18,7 @@ public sealed class MedicalRecordsController(IMedicalRecordService service) : Ap
     public async Task<IActionResult> CreateAsync(Guid admissionId,
         CreateMedicalRecordRequest request, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
-            || userId == Guid.Empty)
+        if (!TryActor(out var userId))
             return Unauthorized(new ProblemDetails { Status = 401, Title = "A valid employee identity is required." });
 
         var record = await service.CreateAsync(admissionId, request, userId, cancellationToken);

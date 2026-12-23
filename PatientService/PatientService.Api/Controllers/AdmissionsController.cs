@@ -1,6 +1,5 @@
 using PatientService.Application.Filtering;
 using PatientService.Application.Pagination;
-using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PatientService.Api.Validation;
@@ -21,8 +20,7 @@ public sealed class AdmissionsController(IAdmissionService admissionService) : A
     public async Task<IActionResult> CreateAsync(
         CreateAdmissionRequest request, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
-            || userId == Guid.Empty)
+        if (!TryActor(out var userId))
             return Unauthorized(new ProblemDetails
             {
                 Status = StatusCodes.Status401Unauthorized,
@@ -43,12 +41,20 @@ public sealed class AdmissionsController(IAdmissionService admissionService) : A
     public async Task<IActionResult> AssignDepartmentAsync(Guid id,
         AssignDepartmentRequest request, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var userId)
-            || userId == Guid.Empty)
+        if (!TryActor(out var userId))
             return Unauthorized(new ProblemDetails { Status = 401, Title = "A valid employee identity is required." });
 
         return Ok(await admissionService.AssignDepartmentAsync(id, request, userId, cancellationToken));
     }
+    [Authorize(Policy = "admissions.read")]
+    [HttpPost("open-progress")]
+    public Task<List<AdmissionProgress>> OpenProgressAsync(
+        [FromBody, System.ComponentModel.DataAnnotations.MinLength(1), System.ComponentModel.DataAnnotations.MaxLength(100)]
+        Guid[] patientIds, CancellationToken ct) =>
+        admissionService.OpenProgressAsync(patientIds,
+            User.HasClaim(HospitalManager.Contracts.Identity.V1.Permissions.Claim, "transfers.read"),
+            User.HasClaim(HospitalManager.Contracts.Identity.V1.Permissions.Claim, "discharges.read"), ct);
+
     [Authorize(Policy = "admissions.read")]
     [HttpPost("search")]
     [ValidateRequest(typeof(ListRequest))]

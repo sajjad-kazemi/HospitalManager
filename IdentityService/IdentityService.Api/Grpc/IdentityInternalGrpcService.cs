@@ -14,6 +14,7 @@ namespace IdentityService.Api.Grpc
 {
     public sealed partial class IdentityInternalGrpcService(
         UserManager<ApplicationUser> userManager,
+        IdentityService.Infrastructure.Identity.PermissionDirectory permissions,
         IAccessTokenGenerator tokenGenerator,
         IValidator<CreateEmployeeRequest> createEmployeeValidator,
         HospitalIdentityDbContext hospitalIdentityDbContext,
@@ -69,6 +70,7 @@ namespace IdentityService.Api.Grpc
                     roles,
                     user.SessionVersion));
 
+            context.GetHttpContext().Items[AuditInterceptor.LoginActor] = user.Id;
             return new LoginReply
             {
                 AccessToken = token.AccessToken,

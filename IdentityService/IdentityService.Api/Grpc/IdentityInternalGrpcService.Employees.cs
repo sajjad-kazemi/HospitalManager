@@ -28,7 +28,7 @@ public sealed partial class IdentityInternalGrpcService
                 context.CancellationToken)
         };
         if (reply.Valid)
-            reply.Permissions.AddRange(await new PermissionDirectory(hospitalIdentityDbContext).EffectiveAsync(id, context.CancellationToken));
+            reply.Permissions.AddRange(await permissions.EffectiveAsync(id, context.CancellationToken));
         return reply;
     }
 

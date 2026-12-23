@@ -4,6 +4,7 @@ namespace PatientService.Application.Admissions;
 
 public interface IAdmissionService
 {
+    Task<List<AdmissionProgress>> OpenProgressAsync(Guid[] patientIds, bool showTransfers, bool showDischarges, CancellationToken ct);
     Task<AdmissionDetails> CreateAsync(
         CreateAdmissionRequest request, Guid performedByUserId, CancellationToken cancellationToken);
     Task<AdmissionDetails> AssignDepartmentAsync(Guid id, AssignDepartmentRequest request,

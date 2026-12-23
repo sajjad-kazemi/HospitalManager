@@ -11,6 +11,24 @@ namespace PatientService.Infrastructure.Admissions;
 
 public sealed class AdmissionRepository(PatientDbContext dbContext) : IAdmissionRepository
 {
+    public Task<List<AdmissionProgress>> OpenProgressAsync(Guid[] patientIds, bool showTransfers, bool showDischarges, CancellationToken ct) =>
+        dbContext.Admissions.AsNoTracking()
+            .Where(a => patientIds.Contains(a.PatientId) &&
+                (a.Status == AdmissionStatus.Draft || a.Status == AdmissionStatus.Active))
+            .Select(a => new
+            {
+                a.PatientId, a.Id, a.Status,
+                HasRecord = a.MedicalRecords.Any(),
+                Transfer = a.Transfers.Where(t => t.Status == TransferStatus.Requested || t.Status == TransferStatus.Approved)
+                    .Select(t => (Guid?)t.Id).FirstOrDefault(),
+                Discharge = a.Discharges.Where(d => d.Status == DischargeStatus.Requested || d.Status == DischargeStatus.Approved)
+                    .Select(d => (Guid?)d.Id).FirstOrDefault()
+            })
+            .Select(a => new AdmissionProgress(a.PatientId, a.Id, a.Status == AdmissionStatus.Active, a.HasRecord,
+                a.Transfer != null || a.Discharge != null,
+                showTransfers ? a.Transfer : null, showDischarges ? a.Discharge : null))
+            .ToListAsync(ct);
+
     public Task<bool> HasOpenAdmissionAsync(Guid patientId, CancellationToken cancellationToken) =>
         dbContext.Admissions.AnyAsync(admission =>
             admission.PatientId == patientId &&
@@ -28,6 +46,7 @@ public sealed class AdmissionRepository(PatientDbContext dbContext) : IAdmission
         dbContext.MedicalRecords.AnyAsync(record => record.AdmissionId == admissionId, cancellationToken);
     private static readonly FilterFieldMap<Admission> Fields = new FilterFieldMap<Admission>()
         .Add("id", a => a.Id).Add("patientId", a => a.PatientId)
+        .Add("hasMedicalRecord", a => a.MedicalRecords.Any())
         .Add("status", a => a.Status).Add("admissionDate", a => a.AdmissionDate)
         .Add("createdAt", a => a.CreatedAt).Add("createdByUserId", a => a.CreatedByUserId);
 

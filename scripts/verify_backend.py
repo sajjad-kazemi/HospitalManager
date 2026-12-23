@@ -151,6 +151,9 @@ class Smoke:
         admission, _ = self.http("/api/admissions", {"patientId": self.patient}, expected=201)
         aid = admission["id"]
         self.admissions.append(aid)
+        def progress():
+            return self.http("/api/admissions/open-progress", [self.patient])[0]
+        assert progress()[0]["admissionId"] == aid and not progress()[0]["hasMedicalRecord"]
         departments, _ = self.http("/api/departments")
         assign = "/api/admissions/" + aid + "/assign-department"
         self.http(assign, {"departmentId": departments[0]["id"]}, expected=409)
@@ -162,6 +165,7 @@ class Smoke:
             "admissionId": aid, "toDepartmentId": departments[1]["id"], "reason": "Monitoring"
         }, expected=201)
         tid = transfer["id"]
+        assert progress()[0]["transferId"] == tid and progress()[0]["isActive"]
         self.http("/api/transfers/" + tid + "/complete", method="POST", expected=409)
         self.http("/api/transfers/" + tid + "/approve", method="POST")
         self.http("/api/transfers/" + tid + "/complete", method="POST")
@@ -169,6 +173,7 @@ class Smoke:
         assert moved["departmentId"] == departments[1]["id"]
         discharge, _ = self.http("/api/discharges", {"admissionId": aid, "reason": "Recovered"}, expected=201)
         did = discharge["id"]
+        assert progress()[0]["dischargeId"] == did
         self.http("/api/discharges/" + did + "/complete", method="POST", expected=409)
         self.http("/api/discharges/" + did + "/approve", method="POST")
         def complete(_):
@@ -178,6 +183,19 @@ class Smoke:
             outcomes = list(pool.map(complete, range(2)))
         assert sorted(item["status"] for item in outcomes) == [2, 409]
         finished, _ = self.http("/api/admissions/" + aid)
+        assert progress() == []
+        assert self.http("/api/dashboard")[0]["active"] is not None
+        summaries = self.http("/api/admissions/patient-summaries", [aid])[0]
+        assert len(summaries) == 1 and summaries[0]["patientId"] == self.patient
+        self.http("/api/admissions/patient-summaries", [], expected=400)
+        timeline = "/api/patients/" + self.patient + "/timeline"
+        events = self.http(timeline)[0]["items"]
+        steps = [event["step"] for event in events]
+        assert steps.count("CompleteDischarge") == steps.count("CreateMedicalRecord") == 1
+        assert "CompleteTransfer" in steps and "RegisterPatient" in steps
+        assert self.http(timeline+"?pageNumber=2&pageSize=2")[0]["items"] == events[2:4]
+        self.http(timeline+"?pageSize=101",expected=400)
+        self.http(timeline,expected=401,authenticated=False)
         assert finished["status"] == 2 and finished["dischargeDate"]
         history, _ = self.http("/api/admissions/" + aid + "/history")
         assert [h["step"] for h in history] == [
@@ -193,8 +211,43 @@ class Smoke:
             assert len(entries) == 3 and entries[-1]["toStatus"] == "Completed"
         later, _ = self.http("/api/admissions", {"patientId": self.patient}, expected=201)
         self.admissions.append(later["id"])
+        draft = self.http("/api/admissions/search", {"filters":[
+            {"col":"patientId","type":"equal","value":self.patient},
+            {"col":"hasMedicalRecord","type":"equal","value":False}]})[0]
+        assert draft["totalCount"] == 1 and draft["items"][0]["id"] == later["id"]
         self.sql("IF (SELECT COUNT(*) FROM dbo.ProcessHistories WHERE ProcessId='" +
                  str(uuid.UUID(aid)) + "' AND Step='CompleteDischarge') <> 1 THROW 50000,'History mismatch',1;")
+
+    def test_audit(self):
+        # Use a unique trace so a previous run cannot satisfy these assertions.
+        def headers(trace):
+            return {"traceparent": "00-" + trace + "-0123456789abcdef-01"}
+
+        trace, denied, permissions = (uuid.uuid4().hex for _ in range(3))
+        path = "/api/patients/" + str(uuid.UUID(self.patient))
+        self.http(path, headers=headers(trace))
+        self.http(path, headers=headers(denied), authenticated=False, expected=401)
+        self.http("/api/admin/roles/Nurse/permissions", headers=headers(permissions))
+        # The server may finish recording the audit after the response arrives.
+        for attempt in range(20):
+            try:
+                self.sql(f"""
+                    IF NOT EXISTS (SELECT 1 FROM dbo.AuditEntries
+                        WHERE TraceId='{trace}' AND ActorId IS NOT NULL AND Result='200'
+                        AND Targets='id={uuid.UUID(self.patient)}')
+                        THROW 50001,'Missing patient access',1;
+                    IF NOT EXISTS (SELECT 1 FROM dbo.AuditEntries
+                        WHERE TraceId='{denied}' AND ActorId IS NULL AND Result='401')
+                        THROW 50002,'Missing rejection',1;
+                    IF NOT EXISTS (SELECT 1 FROM dbo.AuditEntries
+                        WHERE TraceId='{permissions}' AND Operation='GET Permissions.Get' AND Result='200')
+                        THROW 50003,'Missing permissions access',1;
+                """)
+                return
+            except RuntimeError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.1)
 
     def test_identity_outage(self, identity):
         identity.terminate()
@@ -251,6 +304,8 @@ def main():
         print("PASS test_cors")
         smoke.test_workflow_and_queries()
         print("PASS test_workflow_and_queries")
+        smoke.test_audit()
+        print("PASS test_audit")
         smoke.test_identity_outage(identity)
         print("PASS test_identity_outage")
         print("HTTP assertions:", smoke.checks)

@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PatientService.Api.Validation;
@@ -76,7 +75,4 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
     [ProducesResponseType<IReadOnlyList<TransferHistoryDetails>>(200)]
     public async Task<IActionResult> HistoryAsync(Guid id, CancellationToken cancellationToken) =>
         Ok(await service.HistoryAsync(id, cancellationToken));
-
-    private bool TryActor(out Guid actor) =>
-        Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out actor) && actor != Guid.Empty;
 }

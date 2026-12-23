@@ -140,3 +140,26 @@ This smoke suite does not replace a comprehensive unit/load-test suite. Manual
 role/concurrency checks were also performed during workflow implementation.
 Production deployment, refresh tokens, notifications and UI implementation are
 outside this backend milestone.
+
+
+## Audit trail
+
+Apply the AddAuditEntries migration in both services before starting the APIs.
+Each database owns its own dbo.AuditEntries table. PatientService records matched
+controller requests, including reads, searches, rejected requests and failures.
+IdentityService records unary calls reaching the audit interceptor, excluding
+successful session probes. Use TraceId to correlate calls, not as proof of identity.
+On login the authenticated employee ID is recorded on the Identity side.
+
+Run this read-only query separately in each database with a restricted account.
+
+```sql
+SELECT TOP (100) OccurredAt, ActorId, Operation, Result, Targets, TraceId
+FROM dbo.AuditEntries
+ORDER BY Id DESC;
+```
+
+Targets contains selected record identifiers, role names or permission keys.
+Treat these as restricted data. The audit writer uses an independent context and
+a five-second timeout. A failed write emits a critical log and does not roll back
+a business transaction. This is a request history, not a transaction ledger.

@@ -17,6 +17,8 @@ namespace IdentityService.Infrastructure
         public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
         public DbSet<RolePermissionSet> RolePermissionSets => Set<RolePermissionSet>();
 
+        public DbSet<HospitalManager.Auditing.AuditEntry> AuditEntries => Set<HospitalManager.Auditing.AuditEntry>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);

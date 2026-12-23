@@ -74,6 +74,9 @@ public sealed class AdmissionService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Map(admission);
     }
+    public Task<List<AdmissionProgress>> OpenProgressAsync(Guid[] patientIds, bool showTransfers, bool showDischarges, CancellationToken ct) =>
+        admissionRepository.OpenProgressAsync(patientIds, showTransfers, showDischarges, ct);
+
     public async Task<PagedResult<AdmissionDetails>> ListAsync(ListRequest request, CancellationToken cancellationToken)
     {
         var page = await admissionRepository.ListAsync(request, cancellationToken);

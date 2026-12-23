@@ -30,6 +30,7 @@ builder.Services.AddSingleton<
     IAccessTokenGenerator,
     JwtAccessTokenGenerator>();
 
+builder.Services.AddSingleton<HospitalManager.Auditing.AuditWriter<HospitalIdentityDbContext>>();
 builder.Services.AddControllers();
 builder.Services.AddScoped<IValidator<CreateEmployeeRequest>, CreateEmployeeRequestValidator>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -62,7 +63,10 @@ builder.Services
 builder.Services.AddScoped<IdentityDataSeeder>();
 builder.Services.AddScoped<PermissionDirectory>();
 builder.Services.AddGrpc(options =>
-    options.Interceptors.Add<ServiceKeyInterceptor>());
+{
+    options.Interceptors.Add<AuditInterceptor>();
+    options.Interceptors.Add<ServiceKeyInterceptor>();
+});
 
 var jwtIssuer = builder.Configuration["Jwt:Issuer"]
     ?? throw new InvalidOperationException("Missing Jwt:Issuer");

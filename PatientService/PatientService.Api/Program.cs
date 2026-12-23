@@ -38,7 +38,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddSingleton<HospitalManager.Auditing.AuditWriter<PatientDbContext>>();
+builder.Services.AddControllers(options => options.Filters.Add<PatientService.Api.Auditing.AuditTargetsFilter>());
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 builder.Services.AddScoped<MenuDirectory>();
 builder.Services.AddScoped<IValidator<UpdateMenuItemRequest>, UpdateMenuItemRequestValidator>();
@@ -158,6 +159,7 @@ builder.Services.AddScoped<IValidator<PatientService.Application.Employees.Updat
 builder.Services.AddScoped<IValidator<RestoreEmployeeRequest>, RestoreEmployeeRequestValidator>();
 builder.Services.AddScoped<IPatientRepository, PatientRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<PatientService.Application.Clinical.IClinicalQueries, PatientService.Infrastructure.Clinical.ClinicalQueries>();
 builder.Services.AddScoped<IAdmissionRepository, AdmissionRepository>();
 builder.Services.AddScoped<IAdmissionService, AdmissionService>();
 builder.Services.AddScoped<ITransferRepository, TransferRepository>();
@@ -177,6 +179,8 @@ builder.Services.AddScoped<IValidator<RegisterPatientRequest>, RegisterPatientRe
 builder.Services.AddScoped<IValidator<ListRequest>, ListRequestValidator>();
 
 var app = builder.Build();
+app.UseRouting();
+app.UseMiddleware<PatientService.Api.Auditing.RequestAuditMiddleware>();
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.

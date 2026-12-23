@@ -40,6 +40,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../Shared/Auditing/AuditEntry.cs" Link="Auditing/AuditEntry.cs" />
     <Compile Include="../../Contracts/Identity/V1/Permissions.cs" Link="Contracts/Permissions.cs" />
   </ItemGroup>
 </Project>

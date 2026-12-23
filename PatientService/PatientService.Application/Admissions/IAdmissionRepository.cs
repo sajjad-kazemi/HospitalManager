@@ -6,6 +6,7 @@ namespace PatientService.Application.Admissions;
 
 public interface IAdmissionRepository
 {
+    Task<List<AdmissionProgress>> OpenProgressAsync(Guid[] patientIds, bool showTransfers, bool showDischarges, CancellationToken ct);
     Task<bool> HasOpenAdmissionAsync(Guid patientId, CancellationToken cancellationToken);
     Task<Admission?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<Admission?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken);
