@@ -131,6 +131,31 @@ class Smoke:
             "password": "InvalidPassword123"
         }, expected=401, authenticated=False)
 
+    def test_tables(self):
+        self.http("/api/tables", expected=401, authenticated=False)
+        tables = self.http("/api/tables")[0]
+        for name in ("patients", "admissions", "transfers", "discharges"):
+            path = "/api/" + name + "/search"
+            columns = list(dict.fromkeys(c["field"] for c in tables[name] if c["sortable"]))
+            sort = [{"col": c, "direction": "asc"} for c in columns]
+            self.http(path, {"sort": sort})
+            if name != "patients":
+                self.http(path, {"columnFilters": [{"col": "departmentName", "type": "contains", "value": "قلب"}]})
+            self.http(path, {"sort": [{"col": "actions", "direction": "asc"}]}, expected=400)
+            self.http(path, {"sort": [{"col": columns[0], "direction": "bad"}]}, expected=400)
+        self.http("/api/employees?sort=name:asc,email:desc,status:asc,createdAt:desc")
+        self.http("/api/employees?sort=bad:asc", expected=400)
+        self.http("/api/patients/search", {"columnFilters": [None]}, expected=400)
+        sort = [{"col": "nationalCode", "direction": "desc"}]
+        path = "/api/patients/search"
+        rows = self.http(path, {"sort": sort, "pageSize": 2})[0]["items"]
+        for index, row in enumerate(rows):
+            page = self.http(path, {"sort": sort, "pageSize": 1, "pageNumber": index + 1})[0]
+            assert page["items"][0]["id"] == row["id"]
+            filtered = self.http(path, {"columnFilters": [
+                {"col": "nationalCode", "type": "equal", "value": row["nationalCode"]}]} )[0]
+            assert filtered["totalCount"] == 1
+
     def test_cors(self):
         _, headers = self.http("/api/patients/search", expected=204, method="OPTIONS",
             authenticated=False, headers={"Origin": "http://localhost:4200",
@@ -304,6 +329,8 @@ def main():
         print("PASS test_cors")
         smoke.test_workflow_and_queries()
         print("PASS test_workflow_and_queries")
+        smoke.test_tables()
+        print("PASS test_tables")
         smoke.test_audit()
         print("PASS test_audit")
         smoke.test_identity_outage(identity)

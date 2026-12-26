@@ -68,7 +68,7 @@ public sealed class DischargesController(IDischargeService service) : ApiControl
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<DischargeDetails>>(200)]
     public async Task<IActionResult> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
-        Ok(await service.ListAsync(request, cancellationToken));
+        CanQueryRelatedFields(request) ? Ok(await service.ListAsync(request, cancellationToken)) : Forbid();
 
     [Authorize(Policy = "discharges.read")]
     [HttpGet("{id:guid}/history")]

@@ -12,6 +12,7 @@ public sealed class PatientRepository(PatientDbContext dbContext) : IPatientRepo
 {
     private static readonly FilterFieldMap<Patient> FilterFields = new FilterFieldMap<Patient>()
         .Add("id", patient => patient.Id)
+        .Add("name", patient => patient.FirstName + " " + patient.LastName)
         .Add("firstName", patient => patient.FirstName)
         .Add("lastName", patient => patient.LastName)
         .Add("nationalCode", patient => patient.NationalCode)
@@ -32,7 +33,7 @@ public sealed class PatientRepository(PatientDbContext dbContext) : IPatientRepo
     public Task<PagedResult<Patient>> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
         dbContext.Patients.AsNoTracking()
             .ApplyFilters(request.Filters, request.Match, FilterFields)
-            .OrderByDescending(patient => patient.CreatedAt)
+            .ApplySorting(request, FilterFields, "createdAt", "createdAt", "name", "firstName", "lastName", "nationalCode", "gender", "birthDate")
             .ThenByDescending(patient => patient.Id)
             .ToPagedResultAsync(new PageRequest(request.PageNumber, request.PageSize), cancellationToken);
 

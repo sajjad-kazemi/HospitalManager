@@ -45,6 +45,8 @@ public sealed class AdmissionRepository(PatientDbContext dbContext) : IAdmission
     public Task<bool> HasMedicalRecordAsync(Guid admissionId, CancellationToken cancellationToken) =>
         dbContext.MedicalRecords.AnyAsync(record => record.AdmissionId == admissionId, cancellationToken);
     private static readonly FilterFieldMap<Admission> Fields = new FilterFieldMap<Admission>()
+        .Add("patientName", x => x.Patient.FirstName + " " + x.Patient.LastName)
+        .DepartmentLabel(x => x.Department)
         .Add("id", a => a.Id).Add("patientId", a => a.PatientId)
         .Add("hasMedicalRecord", a => a.MedicalRecords.Any())
         .Add("status", a => a.Status).Add("admissionDate", a => a.AdmissionDate)
@@ -52,7 +54,8 @@ public sealed class AdmissionRepository(PatientDbContext dbContext) : IAdmission
 
     public Task<PagedResult<Admission>> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
         dbContext.Admissions.AsNoTracking().ApplyFilters(request.Filters, request.Match, Fields)
-            .OrderByDescending(a => a.AdmissionDate).ThenByDescending(a => a.Id)
+            .ApplySorting(request, Fields, "admissionDate", "admissionDate", "status", "patientName", "departmentName")
+            .ThenByDescending(a => a.Id)
             .ToPagedResultAsync(new PageRequest(request.PageNumber, request.PageSize), cancellationToken);
 
     public async Task<IReadOnlyList<ProcessHistory>> HistoryAsync(Guid id, CancellationToken cancellationToken) =>

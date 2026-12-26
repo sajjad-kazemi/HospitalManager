@@ -57,8 +57,51 @@ public sealed partial class IdentityInternalGrpcService
                 link.UserId == user.Id && hospitalIdentityDbContext.Roles.Any(role =>
                     role.Id == link.RoleId && role.Name == request.Role)));
 
+        if (request.Sort.Length > 100 || request.NameContains.Length > 200 || request.EmailContains.Length > 200)
+            throw EmployeeFault(StatusCode.InvalidArgument, "Invalid employee query.");
+        if (request.NameContains.Length > 0)
+            query = query.Where(u => (u.FirstName + " " + u.LastName).Contains(request.NameContains));
+        if (request.EmailContains.Length > 0)
+            query = query.Where(u => u.Email != null && u.Email.Contains(request.EmailContains));
+        try
+        {
+            if (request.HasCreatedFrom)
+            {
+                var from = DateTimeOffset.FromUnixTimeMilliseconds(request.CreatedFrom);
+                query = query.Where(u => u.CreatedAt >= from);
+            }
+            if (request.HasCreatedUntil)
+            {
+                var until = DateTimeOffset.FromUnixTimeMilliseconds(request.CreatedUntil);
+                query = query.Where(u => u.CreatedAt < until);
+            }
+        }
+        catch (ArgumentOutOfRangeException) { throw EmployeeFault(StatusCode.InvalidArgument, "Invalid date."); }
+        IOrderedQueryable<ApplicationUser>? ordered = null;
+        void Order<T>(System.Linq.Expressions.Expression<Func<ApplicationUser,T>> field, bool desc)
+        {
+            ordered = ordered is null
+                ? desc ? query.OrderByDescending(field) : query.OrderBy(field)
+                : desc ? ordered.ThenByDescending(field) : ordered.ThenBy(field);
+        }
+        var seen = new HashSet<string>();
+        foreach (var part in (request.Sort == "" ? "createdAt:desc" : request.Sort).Split(','))
+        {
+            var pair = part.Split(':');
+            if (pair.Length != 2 || !seen.Add(pair[0]) || pair[1] is not ("asc" or "desc"))
+                throw EmployeeFault(StatusCode.InvalidArgument, "Invalid employee sort.");
+            var desc = pair[1] == "desc";
+            switch (pair[0])
+            {
+                case "name": Order(u => u.FirstName + " " + u.LastName, desc); break;
+                case "email": Order(u => u.Email, desc); break;
+                case "status": Order(u => u.IsActive, desc); break;
+                case "createdAt": Order(u => u.CreatedAt, desc); break;
+                default: throw EmployeeFault(StatusCode.InvalidArgument, "Invalid employee sort.");
+            }
+        }
         var count = await query.CountAsync(ct);
-        var users = await query.OrderByDescending(user => user.CreatedAt).ThenBy(user => user.Id)
+        var users = await ordered!.ThenBy(user => user.Id)
             .Skip((request.PageNumber - 1) * request.PageSize).Take(request.PageSize).ToArrayAsync(ct);
         var ids = users.Select(user => user.Id).ToArray();
         var roles = await (from link in hospitalIdentityDbContext.UserRoles

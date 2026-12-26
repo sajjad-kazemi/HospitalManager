@@ -68,7 +68,7 @@ public sealed class TransfersController(ITransferService service) : ApiControlle
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<TransferDetails>>(200)]
     public async Task<IActionResult> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
-        Ok(await service.ListAsync(request, cancellationToken));
+        CanQueryRelatedFields(request) ? Ok(await service.ListAsync(request, cancellationToken)) : Forbid();
 
     [Authorize(Policy = "transfers.read")]
     [HttpGet("{id:guid}/history")]

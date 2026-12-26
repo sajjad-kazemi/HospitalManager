@@ -60,7 +60,7 @@ public sealed class AdmissionsController(IAdmissionService admissionService) : A
     [ValidateRequest(typeof(ListRequest))]
     [ProducesResponseType<PagedResult<AdmissionDetails>>(200)]
     public async Task<IActionResult> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
-        Ok(await admissionService.ListAsync(request, cancellationToken));
+        CanQueryRelatedFields(request) ? Ok(await admissionService.ListAsync(request, cancellationToken)) : Forbid();
 
     [Authorize(Policy = "admissions.read")]
     [HttpGet("{id:guid}/history")]

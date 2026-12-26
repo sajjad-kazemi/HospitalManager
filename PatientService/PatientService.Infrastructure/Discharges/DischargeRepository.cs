@@ -11,6 +11,8 @@ namespace PatientService.Infrastructure.Discharges;
 public sealed class DischargeRepository(PatientDbContext db) : IDischargeRepository
 {
     private static readonly FilterFieldMap<Discharge> Fields = new FilterFieldMap<Discharge>()
+        .Add("patientName", x => x.Admission.Patient.FirstName + " " + x.Admission.Patient.LastName)
+        .DepartmentLabel(x => x.Admission.Department)
         .Add("id", t => t.Id).Add("admissionId", t => t.AdmissionId)
 
         .Add("status", t => t.Status).Add("reason", t => t.Reason).Add("requestedAt", t => t.RequestedAt);
@@ -22,7 +24,8 @@ public sealed class DischargeRepository(PatientDbContext db) : IDischargeReposit
             (t.Status == DischargeStatus.Requested || t.Status == DischargeStatus.Approved), cancellationToken);
     public Task<PagedResult<Discharge>> ListAsync(ListRequest request, CancellationToken cancellationToken) =>
         db.Discharges.AsNoTracking().ApplyFilters(request.Filters, request.Match, Fields)
-            .OrderByDescending(t => t.RequestedAt).ThenByDescending(t => t.Id)
+            .ApplySorting(request, Fields, "requestedAt", "requestedAt", "status", "reason", "patientName", "departmentName")
+            .ThenByDescending(t => t.Id)
             .ToPagedResultAsync(new PageRequest(request.PageNumber, request.PageSize), cancellationToken);
     public async Task<IReadOnlyList<ProcessHistory>> HistoryAsync(Guid id, CancellationToken cancellationToken) =>
         await db.ProcessHistories.AsNoTracking()

@@ -62,6 +62,11 @@ message ListEmployeesRequest {
   string search = 3;
   string role = 4;
   string status = 5;
+  string sort = 6;
+  string name_contains = 7;
+  string email_contains = 8;
+  optional int64 created_from = 9;
+  optional int64 created_until = 10;
 }
 
 message ListEmployeesReply {

@@ -82,11 +82,15 @@ public sealed class GrpcEmployeeDirectory(
     public async Task<PagedResult<EmployeeDetails>> ListAsync(ListEmployeesQuery query,
         string authorizationHeader, CancellationToken cancellationToken)
     {
-        var reply = await client.ListEmployeesAsync(new ListEmployeesRequest
+        var list = new ListEmployeesRequest
             {
                 PageNumber = query.PageNumber, PageSize = query.PageSize, Search = query.Search ?? "",
-                Role = query.Role ?? "", Status = query.Status
-            },
+                Role = query.Role ?? "", Status = query.Status,
+                Sort = query.Sort ?? "", NameContains = query.NameContains ?? "", EmailContains = query.EmailContains ?? ""
+            };
+        if (query.CreatedFrom.HasValue) list.CreatedFrom = query.CreatedFrom.Value.ToUnixTimeMilliseconds();
+        if (query.CreatedUntil.HasValue) list.CreatedUntil = query.CreatedUntil.Value.ToUnixTimeMilliseconds();
+        var reply = await client.ListEmployeesAsync(list,
             headers: CreateHeaders(authorizationHeader), deadline: DateTime.UtcNow.AddSeconds(5),
             cancellationToken: cancellationToken);
         return new(reply.Items.Select(MapEmployee).ToArray(), query.PageNumber, query.PageSize, reply.TotalCount);

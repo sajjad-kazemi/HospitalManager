@@ -14,6 +14,14 @@ public sealed class ListRequestValidator : AbstractValidator<ListRequest>
 
     public ListRequestValidator()
     {
+        RuleFor(x => x.ColumnFilters).NotNull().Must(x => x is { Count: <= 20 });
+        RuleForEach(x => x.ColumnFilters).NotNull().Must(f => f is not null && f.Col is { Length: <= 100 }
+            && f.Type is not null && Operators.Contains(f.Type) && f.Value.ValueKind switch
+            {
+                JsonValueKind.String => f.Value.GetString()!.Length <= 200,
+                JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => true,
+                _ => false
+            });
         RuleFor(x => x.PageNumber).InclusiveBetween(1, 1_000_000);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
         RuleFor(x => x.Match)
